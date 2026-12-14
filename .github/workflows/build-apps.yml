@@ -1,0 +1,164 @@
+name: Build desktop apps
+
+# Builds SlidePull for macOS (Apple Silicon + Intel) and Windows, and publishes them on the
+# "v0.2.0" release (marked latest), so these links always point at the newest build:
+#   https://github.com/<owner>/<repo>/releases/latest/download/SlidePull-mac-apple-silicon.dmg
+#   https://github.com/<owner>/<repo>/releases/latest/download/SlidePull-mac-intel.dmg
+#   https://github.com/<owner>/<repo>/releases/latest/download/SlidePull-windows.zip
+#   https://github.com/<owner>/<repo>/releases/latest/download/SlidePull-Setup.exe
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "slidepull/**"
+      - "packaging/**"
+      - "pyproject.toml"
+      - ".github/workflows/build-apps.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apps-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_VERSION: "0.2.0"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (Apple Silicon)
+            os: macos-14
+            asset: SlidePull-mac-apple-silicon.dmg
+          - name: macOS (Intel)
+            # macos-13 was retired in Dec 2025; macos-15-intel is GitHub's x86_64 image (until fall 2027)
+            os: macos-15-intel
+            asset: SlidePull-mac-intel.dmg
+          - name: Windows
+            os: windows-latest
+            asset: SlidePull-windows.zip
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install SlidePull, PyInstaller and pywebview
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install . "pywebview>=5.0,<7" "pyinstaller>=6.6,<7" "static-ffmpeg==3.0"
+          python -c "import webview, slidepull; print('pywebview ok, slidepull', slidepull.__version__)"
+
+      - name: Fetch ffmpeg + ffprobe for this platform
+        run: |
+          python packaging/fetch_ffmpeg.py
+          ls -la packaging/bin
+
+      - name: Smoke test (from source)
+        env:
+          SLIDEPULL_FFMPEG_DIR: ${{ github.workspace }}/packaging/bin
+        run: python packaging/smoke_test.py source
+
+      - name: Build the app (PyInstaller)
+        env:
+          SLIDEPULL_REQUIRE_FFMPEG: "1"
+        run: pyinstaller --noconfirm --clean packaging/slidepull.spec
+
+      # ------------------------------------------------------------------ macOS
+      - name: Sign (ad hoc) and test the macOS app
+        if: runner.os == 'macOS'
+        run: |
+          codesign --force --deep -s - dist/SlidePull.app
+          codesign --verify --deep --verbose=2 dist/SlidePull.app
+          python packaging/smoke_test.py app dist/SlidePull.app/Contents/MacOS/SlidePull
+
+      - name: Make the DMG
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p dmg
+          cp -R dist/SlidePull.app dmg/
+          ln -s /Applications dmg/Applications
+          # hdiutil on hosted runners sometimes fails with "Resource busy": retry
+          for i in 1 2 3 4 5; do
+            hdiutil create -volname SlidePull -srcfolder dmg -ov -format UDZO "dist/${{ matrix.asset }}" && break
+            sleep 10
+          done
+          test -f "dist/${{ matrix.asset }}"
+          ls -la dist
+
+      # ---------------------------------------------------------------- Windows
+      - name: Test the Windows app
+        if: runner.os == 'Windows'
+        run: python packaging/smoke_test.py app dist/SlidePull/SlidePull.exe
+
+      - name: Zip the Windows app
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist/SlidePull -DestinationPath "dist/${{ matrix.asset }}" -Force
+
+      - name: Windows installer (Inno Setup)
+        if: runner.os == 'Windows'
+        continue-on-error: true   # a bonus: the zip above is the main download
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$env:APP_VERSION" packaging\slidepull.iss
+          Get-ChildItem dist
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.asset }}
+          path: |
+            dist/${{ matrix.asset }}
+            dist/SlidePull-Setup.exe
+          if-no-files-found: error   # the Setup.exe line is optional; the main asset must exist
+
+  release:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-latest
+    # don't replace the "latest" downloads with a half-finished set
+    if: ${{ needs.build.result == 'success' }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: assets
+          merge-multiple: true
+
+      - name: List assets
+        run: ls -la assets
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.APP_VERSION }}
+          name: SlidePull ${{ env.APP_VERSION }}
+          make_latest: "true"
+          target_commitish: ${{ github.sha }}
+          fail_on_unmatched_files: false
+          files: assets/*
+          body: |
+            Download SlidePull for your computer:
+
+            * **Mac with Apple silicon (M1 or newer):** `SlidePull-mac-apple-silicon.dmg`
+            * **Mac with Intel:** `SlidePull-mac-intel.dmg`
+            * **Windows:** `SlidePull-Setup.exe` (installer) or `SlidePull-windows.zip`
+
+            On a Mac, open the DMG and drag SlidePull to Applications. The first time you open it, macOS
+            says it can't check the app (it isn't notarized by Apple yet): click **Done**, open
+            **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to
+            SlidePull, then confirm. (On macOS 14 and older you can right-click the app and choose **Open**.)
