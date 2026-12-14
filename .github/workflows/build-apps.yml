@@ -38,7 +38,7 @@ jobs:
       matrix:
         include:
           - name: macOS (Apple Silicon)
-            os: macos-14
+            os: macos-15
             asset: SlidePull-mac-apple-silicon.dmg
           - name: macOS (Intel)
             # macos-13 was retired in Dec 2025; macos-15-intel is GitHub's x86_64 image (until fall 2027)
@@ -61,7 +61,12 @@ jobs:
       - name: Install SlidePull, PyInstaller and pywebview
         run: |
           python -m pip install --upgrade pip
-          python -m pip install . "pywebview>=5.0,<7" "pyinstaller>=6.6,<7" "static-ffmpeg==3.0"
+          # pikepdf (needed by img2pdf) stopped shipping Intel-Mac wheels in 10.14, and its newer
+          # Apple-silicon wheels need macOS 15+. Pin it on macOS so the app installs without
+          # compiling and still runs on older macOS versions.
+          EXTRA=""
+          if [ "$RUNNER_OS" = "macOS" ]; then EXTRA="pikepdf<10.14"; fi
+          python -m pip install --only-binary=pikepdf . "pywebview>=5.0,<7" "pyinstaller>=6.6,<7" "static-ffmpeg==3.0" $EXTRA
           python -c "import webview, slidepull; print('pywebview ok, slidepull', slidepull.__version__)"
 
       - name: Fetch ffmpeg + ffprobe for this platform
