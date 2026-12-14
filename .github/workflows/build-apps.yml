@@ -31,6 +31,7 @@ env:
 jobs:
   build:
     name: ${{ matrix.name }}
+    needs: prepare
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -133,29 +134,27 @@ jobs:
             dist/SlidePull-Setup.exe
           if-no-files-found: error   # the Setup.exe line is optional; the main asset must exist
 
-  release:
-    name: Publish release
-    needs: build
-    runs-on: ubuntu-latest
-    # don't replace the "latest" downloads with a half-finished set
-    if: ${{ needs.build.result == 'success' }}
-    steps:
-      - uses: actions/download-artifact@v7
+      # Each build publishes its own download as soon as it's ready, so one slow or busy
+      # platform (e.g. Apple-silicon runners at capacity) doesn't hold back the others.
+      - name: Publish this download on the release
+        uses: softprops/action-gh-release@v2
         with:
-          path: assets
-          merge-multiple: true
+          tag_name: v${{ env.APP_VERSION }}
+          fail_on_unmatched_files: false
+          files: |
+            dist/${{ matrix.asset }}
+            dist/SlidePull-Setup.exe
 
-      - name: List assets
-        run: ls -la assets
-
+  prepare:
+    name: Create or update the release
+    runs-on: ubuntu-latest
+    steps:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.APP_VERSION }}
           name: SlidePull ${{ env.APP_VERSION }}
           make_latest: "true"
           target_commitish: ${{ github.sha }}
-          fail_on_unmatched_files: false
-          files: assets/*
           body: |
             Download SlidePull for your computer:
 
@@ -167,3 +166,4 @@ jobs:
             says it can't check the app (it isn't notarized by Apple yet): click **Done**, open
             **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to
             SlidePull, then confirm. (On macOS 14 and older you can right-click the app and choose **Open**.)
+
