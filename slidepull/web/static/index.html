@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>SlidePull · Webinar recording to slides</title>
+<link rel="icon" type="image/svg+xml" href="/static/icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/icons/icon-32.png">
+<link rel="apple-touch-icon" href="/static/icons/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SlidePull">
+<meta name="application-name" content="SlidePull">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- App mark (matches icons/icon.svg): a slide lifted out of a video frame. -->
+  <symbol id="i-peak" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="11.5" width="18" height="9.5" rx="2"/><path d="M11 14.6v3.8l3-1.9z" fill="currentColor" stroke-width="1"/></g><g transform="rotate(-7 12 8)"><rect x="5.5" y="2.5" width="13" height="8.5" rx="1.5" fill="currentColor"/></g></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M6 10l6-6 6 6M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M6 10l6 6 6-6M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l10 18H2z" stroke-linejoin="round"/><path d="M12 10v5M12 18v.5"/></g></symbol>
+</svg>
+
+<!-- ======================================================================= -->
+<!-- Home (direction A: "One box")                                          -->
+<!-- ======================================================================= -->
+<div id="home" class="screen home">
+  <header class="home-header">
+    <a class="brand" href="/" data-link aria-label="SlidePull home">
+      <span class="brand-mark"><svg width="18" height="18" aria-hidden="true"><use href="#i-peak"/></svg></span>
+      <span class="brand-name">SlidePull</span>
+    </a>
+    <button type="button" class="icon-btn nav-toggle" id="nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="home-nav">
+      <svg width="22" height="22" aria-hidden="true"><use href="#i-menu"/></svg>
+    </button>
+    <nav id="home-nav" class="home-nav" aria-label="Main">
+      <a href="#recent">Recent</a>
+      <a href="#help">How it works</a>
+    </nav>
+  </header>
+
+  <main id="main-content" class="home-main">
+    <section class="hero" aria-labelledby="hero-title">
+      <h1 id="hero-title">Paste your recording. Get the deck.</h1>
+      <p class="lede">Paste the link to a recording (the whole message it came in is fine), or drop the video file. You get the video and every slide as a PDF.</p>
+
+      <form id="job-form" class="paste-box" novalidate>
+        <div class="paste-mode" id="link-mode">
+          <label for="src" class="box-label">Paste a video link, or drop a video file here</label>
+          <div class="paste-row">
+            <input id="src" name="url" type="url" inputmode="url" autocomplete="off" spellcheck="false"
+                   data-testid="link-input" placeholder="https://…" aria-describedby="form-error paste-hint">
+            <button type="submit" class="btn-mint btn-go" id="go-btn">Get the slides</button>
+          </div>
+          <p class="paste-hint" id="paste-hint" role="status" hidden></p>
+          <div class="choose-row">
+            <button type="button" class="btn-ghost choose-btn" id="upload-btn">
+              <svg width="18" height="18" aria-hidden="true"><use href="#i-upload"/></svg>
+              <span>Choose a file</span>
+            </button>
+            <span class="muted choose-note">Any video file works: MP4, MOV, WebM, MKV, AVI and more.</span>
+          </div>
+        </div>
+
+        <div class="paste-mode" id="file-mode" hidden>
+          <span class="box-label" id="file-label">Video file</span>
+          <div class="paste-row">
+            <div class="file-chip" aria-labelledby="file-label">
+              <svg width="20" height="20" aria-hidden="true"><use href="#i-file"/></svg>
+              <span class="file-name" id="file-name"></span>
+              <span class="file-size" id="file-size"></span>
+              <button type="button" class="chip-x" id="file-clear" aria-label="Remove the file and paste a link instead">
+                <svg width="18" height="18" aria-hidden="true"><use href="#i-x"/></svg>
+              </button>
+            </div>
+            <button type="submit" class="btn-mint btn-go" id="go-btn-file">Get the slides</button>
+          </div>
+          <div class="base-url" id="base-url-wrap" hidden>
+            <label for="base-url">Where did this playlist come from? <span class="muted">(the link of its folder, needed when it lists its pieces by name only)</span></label>
+            <input id="base-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://cdn.example.com/webinars/q4/">
+          </div>
+        </div>
+        <input type="file" id="file-input" class="visually-hidden" tabindex="-1" aria-hidden="true"
+               accept="video/*,.m3u8,.m3u,.mpd,application/vnd.apple.mpegurl,application/x-mpegurl,application/dash+xml">
+
+        <div class="form-error" id="form-error" role="alert" hidden></div>
+
+        <details class="more-options" id="more-options">
+          <summary>More options</summary>
+          <div class="more-body">
+            <label class="check"><input type="checkbox" id="video-only"> Only save the video (skip slides)</label>
+            <label class="check" id="login-check-wrap"><input type="checkbox" id="needs-login" aria-controls="login-box" aria-expanded="false"> This link needs my login</label>
+            <div class="login-box" id="login-box" hidden>
+              <label for="headers">Your sign-in details for this link</label>
+              <textarea id="headers" rows="3" spellcheck="false" autocomplete="off"
+                        placeholder="Cookie: session=…"></textarea>
+              <p class="hint">If the recording only plays when you're signed in, copy the <code>Cookie</code> line for that site from your browser's developer tools and paste it here. It's used for this recording only and never saved.</p>
+            </div>
+          </div>
+        </details>
+        <div class="drop-hint" aria-hidden="true">Drop the video to use it</div>
+      </form>
+
+      <p class="own-note"><svg width="16" height="16" aria-hidden="true"><use href="#i-lock"/></svg>For recordings you own. Copy-protected (DRM) recordings can't be saved.</p>
+    </section>
+
+    <section class="card progress-card" id="progress-card" aria-labelledby="progress-title" hidden>
+      <div class="card-head">
+        <div class="card-titles">
+          <h2 id="progress-title">Working on it</h2>
+          <span class="muted" id="progress-meta"></span>
+        </div>
+        <button type="button" class="btn-outline small" id="cancel-btn">Cancel</button>
+      </div>
+      <ol class="stepper" id="home-stepper" data-testid="stepper" aria-live="polite"></ol>
+      <div class="summary" id="home-summary" hidden></div>
+      <p class="stepper-msg muted" id="progress-msg"></p>
+      <div class="job-error" id="progress-error" role="alert" hidden></div>
+    </section>
+
+    <section class="card phone-card" id="phone-card" aria-labelledby="phone-title" hidden>
+      <div class="phone-text">
+        <h2 id="phone-title">Use on your phone</h2>
+        <p class="muted" id="phone-msg"></p>
+        <details class="more-options cli-box" id="phone-cli" hidden>
+          <summary>Using the command line?</summary>
+          <div class="more-body"><p>Start it with <code id="phone-cmd"></code> to let phones on the same Wi-Fi connect.</p></div>
+        </details>
+        <div id="phone-links"></div>
+        <p class="phone-tip" id="phone-tip" hidden>On iPhone: open it in Safari, tap Share → Add to Home Screen.</p>
+        <p class="muted phone-note" id="phone-note" hidden>The link contains a private key. Only share it with your own devices.</p>
+      </div>
+      <img class="phone-qr" id="phone-qr" alt="QR code of the phone link" hidden width="168" height="168">
+    </section>
+
+    <section class="recent" id="recent" aria-labelledby="recent-title">
+      <div class="section-head">
+        <h2 id="recent-title">Recent</h2>
+      </div>
+      <ul class="recent-list" id="recent-list"></ul>
+      <p class="muted empty" id="recent-empty" hidden>Nothing here yet. Paste a link above to get started.</p>
+    </section>
+
+    <section class="help card" id="help" aria-labelledby="help-title">
+      <h2 id="help-title">How it works</h2>
+      <ol class="steps3">
+        <li><strong>Paste</strong><span>the link to your recording, or drop the video file.</span></li>
+        <li><strong>We save the video</strong><span>as an MP4 that plays anywhere.</span></li>
+        <li><strong>You get the slides</strong><span>as a PDF and as images, ready to share.</span></li>
+      </ol>
+      <details class="more-options find-link">
+        <summary>Where do I find the link?</summary>
+        <div class="more-body">
+          <p>If your webinar platform has a <strong>Download</strong> button, download the video and drop the file above. That's the easiest way.</p>
+          <p>Otherwise, copy the video's own link from your browser:</p>
+          <ol class="help-steps">
+            <li>Open the recording page and start playing the video.</li>
+            <li>Open the developer tools (Chrome or Edge: <code>⌥⌘I</code> on a Mac, <code>F12</code> on Windows; Safari: turn on Develop menu first), then the <strong>Network</strong> tab.</li>
+            <li>Type <code>m3u8</code> in the filter box (or <code>mpd</code>, or <code>mp4</code>). Right-click the first match → <strong>Copy</strong> → <strong>Copy URL</strong>, and paste it above.</li>
+          </ol>
+          <p class="muted">These links often stop working after a few minutes, so paste it straight away. Copy-protected (DRM) recordings can't be saved; download them from your platform instead.</p>
+        </div>
+      </details>
+    </section>
+  </main>
+</div>
+
+<!-- ======================================================================= -->
+<!-- Review (direction B: "Review studio")                                  -->
+<!-- ======================================================================= -->
+<div id="review" class="screen review" hidden>
+  <header class="rv-header">
+    <div class="rv-head-left">
+      <a href="/" data-link class="icon-btn rv-back" aria-label="Back to home">
+        <svg width="22" height="22" aria-hidden="true"><use href="#i-left"/></svg>
+      </a>
+      <a href="/" data-link class="rv-brand" aria-label="SlidePull home">
+        <span class="brand-mark light"><svg width="16" height="16" aria-hidden="true"><use href="#i-peak"/></svg></span>
+        <span class="rv-brand-name">SlidePull Studio</span>
+      </a>
+      <span class="rv-sep" aria-hidden="true">/</span>
+      <div class="rv-titles">
+        <h1 class="rv-title" id="rv-title-wrap"><button type="button" class="title-btn" id="rv-title" aria-label="Rename this recording" title="Click to rename">Recording</button></h1>
+        <span class="rv-sub" id="rv-sub"></span>
+      </div>
+      <span class="chip-amber" id="rv-check-chip" hidden></span>
+    </div>
+    <div class="rv-head-actions">
+      <a class="btn-mint" id="rv-pdf" href="#" download>Download PDF</a>
+      <div class="menu-wrap rv-more-wrap">
+        <button type="button" class="btn-ghost more-btn" id="rv-more-btn" aria-haspopup="true" aria-expanded="false" aria-controls="rv-more-menu">
+          <span class="more-text">More</span><svg width="20" height="20" aria-hidden="true"><use href="#i-more"/></svg>
+        </button>
+        <div class="menu" id="rv-more-menu" role="menu" hidden>
+          <a role="menuitem" id="rv-more-pdf" href="#" download>Download PDF <span>one page per slide</span></a>
+          <a role="menuitem" id="rv-zip" href="#" download>Download images (ZIP) <span>every slide as a picture, plus the PDF</span></a>
+          <a role="menuitem" id="rv-mp4" href="#" download>Download video (MP4)</a>
+          <button type="button" role="menuitem" id="rv-show-files" hidden>Show the files</button>
+          <button type="button" role="menuitem" id="rv-delete">Delete this recording</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- shown while the job isn't done / failed / not found -->
+  <section class="rv-state" id="rv-state" hidden aria-live="polite">
+    <div class="rv-state-box">
+      <h2 id="rv-state-title">Working on it</h2>
+      <ol class="stepper dark" id="rv-stepper"></ol>
+      <p class="rv-state-msg" id="rv-state-msg"></p>
+      <p class="rv-state-timing muted" id="rv-state-timing"></p>
+      <div class="rv-state-actions" id="rv-state-actions"></div>
+    </div>
+  </section>
+
+  <div class="rv-body" id="rv-body" hidden>
+    <section class="summary rv-summary" id="rv-summary" aria-label="Result" hidden></section>
+    <main class="rv-main" id="rv-main">
+      <div class="player" id="player">
+        <video id="video" controls playsinline preload="metadata"></video>
+        <div class="player-badge" id="player-badge" aria-hidden="true"></div>
+        <div class="mask-layer" id="mask-layer" aria-hidden="true"></div>
+      </div>
+
+      <div class="controls">
+        <div class="controls-left">
+          <button type="button" class="icon-btn outline" id="prev-btn" aria-label="Previous slide" title="Previous slide (←)">
+            <svg width="18" height="18" aria-hidden="true"><use href="#i-left"/></svg>
+          </button>
+          <span class="time" aria-live="off"><span class="time-cur" id="time-cur">0:00</span> / <span id="time-total">0:00</span></span>
+          <button type="button" class="icon-btn outline" id="next-btn" aria-label="Next slide" title="Next slide (→)">
+            <svg width="18" height="18" aria-hidden="true"><use href="#i-right"/></svg>
+          </button>
+        </div>
+        <div class="controls-right">
+          <button type="button" class="btn-ghost" id="add-btn"><span>+ Add slide at <span class="add-time">0:00</span></span></button>
+          <button type="button" class="btn-ghost" id="remove-btn">Remove this slide</button>
+        </div>
+      </div>
+
+      <!-- the slide under the playhead; asks about it when the finder wasn't sure -->
+      <section class="cur-card" id="cur-card" aria-label="Current slide">
+        <div class="cur-row">
+          <span class="cur-label" id="cur-label">Slide 1 · 0:00</span>
+          <span class="chip-mint" id="cur-manual" hidden>Added by you</span>
+        </div>
+        <div class="check-note" id="check-note" hidden>
+          <p id="check-text"><strong>Not sure this is a new slide.</strong></p>
+          <div class="check-buttons">
+            <button type="button" class="btn-mint" id="keep-btn">Keep it</button>
+            <button type="button" class="btn-ghost" id="drop-btn">Remove it</button>
+          </div>
+        </div>
+        <div class="cur-buttons">
+          <button type="button" class="btn-ghost" id="remove-btn-m">Remove</button>
+          <button type="button" class="btn-ghost" id="add-btn-m">+ Add slide here</button>
+        </div>
+      </section>
+      <section class="timeline" aria-label="Timeline">
+        <div class="tl-labels" id="tl-labels" aria-hidden="true"></div>
+        <div class="tl-track" id="tl-track">
+          <div class="tl-spans" id="tl-spans" aria-hidden="true"></div>
+          <div class="tl-marks" id="tl-marks"></div>
+          <div class="tl-playhead" id="tl-playhead" aria-hidden="true"></div>
+        </div>
+        <div class="tl-legend">
+          <span><i class="sw mint"></i>New slide</span>
+          <span id="tl-check-legend"><i class="sw amber"></i>Needs a look</span>
+          <button type="button" class="mask-note" id="tl-mask-note" aria-pressed="false" hidden></button>
+        </div>
+      </section>
+
+    </main>
+
+    <aside class="rail" aria-labelledby="rail-title">
+      <div class="rail-head">
+        <h2 id="rail-title">Slides</h2>
+        <span class="muted" id="rail-count"></span>
+      </div>
+      <div class="filter" id="filter" role="group" aria-label="Show">
+        <button type="button" class="seg" id="f-all" aria-pressed="true">All</button>
+        <button type="button" class="seg" id="f-check" aria-pressed="false">Needs a look</button>
+      </div>
+      <button type="button" class="btn-ghost mark-all" id="mark-all-btn" hidden>Keep all</button>
+      <ol class="slide-list" id="slide-list" aria-label="Slides"></ol>
+      <p class="muted empty" id="slides-empty" hidden></p>
+      <details class="advanced" id="advanced">
+        <summary>Advanced</summary>
+        <div class="settings" id="settings">
+          <p class="sens-intro">Finding too many or too few slides? Adjust and re-run.</p>
+          <label for="sens" class="sens-label"><span class="sens-name">Sensitivity</span><span class="muted">Fewer · More</span></label>
+          <div class="sens-row">
+            <input id="sens" type="range" min="0" max="100" step="5" value="50" aria-describedby="sens-hint">
+            <button type="button" class="btn-outline-mint" id="redetect-btn">Run again</button>
+          </div>
+          <p class="muted sens-hint" id="sens-hint">Running again replaces the slides you added or removed.</p>
+          <div class="redetect-status" id="redetect-status" role="status" hidden></div>
+          <label class="check small-check" id="show-masks-wrap" hidden><input type="checkbox" id="show-masks"> Show ignored areas on the video</label>
+        </div>
+      </details>
+    </aside>
+  </div>
+
+  <div class="bottom-bar" id="bottom-bar" hidden>
+    <a class="btn-mint big" id="bb-pdf" href="#" download>Download PDF</a>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden>
+  <span id="toast-text"></span>
+  <button type="button" class="toast-action" id="toast-action" hidden></button>
+</div>
+
+<script src="/static/app.js" defer></script>
+</body>
+</html>
