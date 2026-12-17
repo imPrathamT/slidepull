@@ -33,7 +33,7 @@ COOKIE_MAX_AGE = 365 * 24 * 3600
 KEY_FILE = "access_key"
 LOOPBACK_NAMES = {"localhost", "testclient"}
 #: Paths anyone may fetch (nothing secret): the 403 page's stylesheet and the app icons.
-PUBLIC_FILES = ("/static/styles.css", "/favicon.ico")
+PUBLIC_FILES = ("/static/styles.css", "/favicon.ico", "/api/health")
 PUBLIC_DIR = "/static/icons/"
 PUBLIC_DIRS = ("/static/icons/", "/static/fonts/")
 
@@ -67,7 +67,15 @@ def safe_local_path(path: str) -> str:
     return urllib.parse.quote(p, safe="/-._~!$&'()*+,;=:@")
 
 
+def cloud_mode() -> bool:
+    """Hosted on a server (SLIDEPULL_CLOUD=1): no request is trusted for being local,
+    because a proxy in front of the app can make every visitor look like loopback."""
+    return os.environ.get("SLIDEPULL_CLOUD") == "1"
+
+
 def is_loopback(host: str | None) -> bool:
+    if cloud_mode():
+        return False
     if not host:
         return False
     if host in LOOPBACK_NAMES:
@@ -98,6 +106,10 @@ class AccessKey:
         with self._lock:
             if self._key:
                 return self._key
+            env_key = os.environ.get("SLIDEPULL_ACCESS_KEY", "").strip()
+            if len(env_key) >= 16:  # hosted: a fixed key from the environment, never written to disk
+                self._key = env_key
+                return env_key
             try:
                 key = self.path.read_text(encoding="utf-8").strip()
             except OSError:

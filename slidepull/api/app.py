@@ -414,7 +414,7 @@ def create_app(data_dir: str | os.PathLike | None = None, workers: int | None = 
         if not version:
             return JSONResponse({"ok": False, "ffmpeg": None,
                                  "error": "ffmpeg isn't installed on the server."}, status_code=503)
-        return {"ok": True, "ffmpeg": version, "version": __version__}
+        return {"ok": True, "ffmpeg": version, "version": __version__, "cloud": access.cloud_mode()}
 
     @app.get("/api/phone-link")
     async def phone_link(request: Request):

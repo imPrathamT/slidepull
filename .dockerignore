@@ -5,3 +5,5 @@ slidepull-data/
 tests/
 .pytest_cache/
 .git/
+cloud/
+packaging/

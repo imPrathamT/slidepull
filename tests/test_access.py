@@ -76,7 +76,7 @@ def test_phone_without_key_gets_friendly_page(phone, path):
         assert "Open the phone link shown on your Mac" in r.text
 
 
-@pytest.mark.parametrize("method,path", [("GET", "/api/jobs"), ("GET", "/api/health"), ("POST", "/api/jobs"),
+@pytest.mark.parametrize("method,path", [("GET", "/api/jobs"), ("POST", "/api/jobs"),
                                          ("GET", "/api/jobs/0123456789abcdef"),
                                          ("GET", "/api/jobs/0123456789abcdef/files/video.mp4"),
                                          ("DELETE", "/api/jobs/0123456789abcdef")])

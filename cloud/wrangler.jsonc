@@ -1,0 +1,18 @@
+// SlidePull web version on Cloudflare: a Worker in front of one container running the app.
+// Deployed by Workers Builds (root directory: cloud, deploy command: npx wrangler deploy).
+{
+  "name": "slidepull",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "containers": [
+    {
+      "class_name": "SlidePull",
+      "image": "../Dockerfile",
+      "instance_type": { "vcpu": 2, "memory_mib": 6144, "disk_mb": 16000 },
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": { "bindings": [{ "name": "SLIDEPULL", "class_name": "SlidePull" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SlidePull"] }]
+}

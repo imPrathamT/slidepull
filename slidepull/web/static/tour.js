@@ -143,6 +143,17 @@
   const opener = document.getElementById("tour-open");
   if (opener) opener.addEventListener("click", open);
 
+  // Hosted version: different wording where the desktop app talks about "this computer".
+  fetch("/api/health").then((r) => r.json()).then((h) => {
+    if (!h || !h.cloud) return;
+    window.SlidePullCloud = true;
+    steps[4].html = steps[4].html.replace("Everything stays on this computer, under <strong>Recent</strong>.",
+      "Your recordings are kept under <strong>Recent</strong> for a while; download what you need.");
+    steps[1].html = steps[1].html.replace("save the video to your computer. You’ll drop that file in next.",
+      "save the video. You’ll drop that file in next (up to 95 MB here; paste a link for bigger ones).");
+    if (!tour.hidden) render();
+  }).catch(() => {});
+
   let seen = false;
   try { seen = localStorage.getItem(SEEN_KEY) === "1"; } catch (e) { seen = true; }
   const onHome = location.pathname === "/" || location.pathname === "";

@@ -399,6 +399,10 @@
   });
 
   function startUpload(file, skip) {
+    if (window.SlidePullCloud && file.size > 95 * 1024 * 1024) {  // the hosted version's upload limit
+      showFormError("This file is over 95 MB, which is too big to upload to the online version. Paste the recording's link instead, or use the SlidePull app on your computer.");
+      return;
+    }
     const fd = new FormData();
     fd.append("file", file, file.name);
     fd.append("skip_slides", skip ? "true" : "false");

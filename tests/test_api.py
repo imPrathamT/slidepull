@@ -664,3 +664,19 @@ def test_rename_bad_values_400(client, server, body):
 
 def test_rename_unknown_job_404(client):
     assert client.patch("/api/jobs/0123456789abcdef", json={"title": "x"}).status_code == 404
+
+
+# ---------------------------------------------------------------- hosted (cloud) mode
+def test_cloud_mode_trusts_no_one_and_uses_the_env_key(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from slidepull.api.app import create_app
+    monkeypatch.setenv("SLIDEPULL_CLOUD", "1")
+    monkeypatch.setenv("SLIDEPULL_ACCESS_KEY", "cloud-key-0123456789abcdef")
+    app = create_app(data_dir=tmp_path)
+    c = TestClient(app)  # TestClient looks like loopback; in cloud mode that earns nothing
+    assert c.get("/api/jobs").status_code in (401, 403)
+    assert c.get("/api/health").status_code in (200, 503)            # public: versions only
+    r = c.get("/?key=cloud-key-0123456789abcdef", follow_redirects=False)
+    assert r.status_code in (200, 302, 303, 307)
+    assert c.get("/api/jobs").status_code == 200                      # the cookie now carries the key
+    assert not (tmp_path / "access_key").exists()                    # never written to disk
