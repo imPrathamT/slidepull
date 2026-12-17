@@ -840,3 +840,59 @@ body.has-bottom-bar .toast { bottom: calc(96px + var(--safe-b)); }
 @media (max-width: 639px) {
   .save-as legend { float: none; width: 100%; min-height: 0; padding-top: 6px; }
 }
+
+/* ---- Save-as: a segmented control on the main box ---- */
+.save-as.seg { border: 0; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.save-as.seg legend { float: left; font-weight: 600; font-size: 14px; padding: 0; margin-right: 12px; line-height: 46px; }
+.seg-group { display: inline-flex; gap: 2px; padding: 3px; background: var(--surface-2); border-radius: 11px; }
+.seg-group label { position: relative; }
+.seg-group input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg-group span { display: flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text); }
+.seg-group input:checked + span { background: var(--primary); color: var(--primary-text); }
+.seg-group input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+.nav-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; background: transparent; border: 0; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+
+/* ---- First-open tutorial ---- */
+.tour { position: fixed; inset: 0; z-index: 1002; }
+.tour-dim { position: absolute; inset: 0; background: rgba(16, 38, 27, 0.64); }
+.tour.spot .tour-dim { background: transparent; }
+.tour-spot { position: relative; z-index: 1001; box-shadow: 0 0 0 4px var(--mint), 0 0 0 4000px rgba(16, 38, 27, 0.64); border-radius: var(--radius-lg); }
+.tour-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+  box-sizing: border-box; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 18px; z-index: 1002; }
+.tour.spot .tour-card { transform: translateX(-50%); width: min(440px, calc(100vw - 32px)); padding: 20px; gap: 10px; }
+.tour-body { display: flex; flex-direction: column; gap: 14px; }
+.tour-body h2 { margin: 0; font-family: var(--font-display, "Space Grotesk", Arial, sans-serif); font-weight: 700; font-size: 30px; line-height: 34px; }
+.tour.spot .tour-body h2 { font-size: 22px; line-height: 28px; }
+.tour-body p { margin: 0; }
+.tour-eyebrow { font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); }
+.tour-welcome { display: flex; align-items: center; gap: 18px; }
+.tour-welcome img { width: 72px; height: 72px; border-radius: 16px; flex: none; }
+.tour-flow { display: flex; gap: 10px; align-items: stretch; }
+.tour-flow > div { flex: 1 1 0; background: var(--surface-2); border-radius: 12px; padding: 14px 10px; text-align: center; display: flex; flex-direction: column; gap: 4px; }
+.tour-flow strong { font-size: 15px; }
+.tour-flow span { font-size: 13px; color: var(--text-muted); }
+.tour-flow .arrow { flex: none; background: none; padding: 0; justify-content: center; color: var(--text-muted); }
+.tour-cols { display: flex; gap: 14px; flex-wrap: wrap; }
+.tour-cols > div { flex: 1 1 240px; border: 1px solid var(--border); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+.tour-cols > div:first-child { background: var(--surface-2); border-color: transparent; }
+.tour-cols h3 { margin: 0; font-family: var(--font-display, "Space Grotesk", Arial, sans-serif); font-size: 17px; }
+.tour-cols ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.tour-tag { align-self: flex-start; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--mint); color: var(--forest); }
+.tour-cols > div:last-child .tour-tag { background: var(--surface-2); }
+.tour-warn { display: flex; gap: 10px; align-items: center; background: var(--warn); color: var(--warn-text); border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+.tour-mock { display: flex; gap: 10px; align-items: center; background: var(--surface-2); border-radius: 12px; padding: 14px; font-size: 14px; flex-wrap: wrap; }
+.tour-mock .pill { background: var(--warn); color: var(--warn-text); font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+.tour-mock .mbtn { min-height: 34px; padding: 0 12px; display: inline-flex; align-items: center; border-radius: 8px; font-weight: 600; font-size: 13px; border: 1px solid var(--border-strong); background: var(--surface); }
+.tour-mock .mbtn.dark { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+.tour-mock .mbtn.mint { background: var(--mint); color: var(--forest); border-color: var(--mint); }
+.tour-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 16px; }
+.tour.spot .tour-foot { border-top: 0; padding-top: 4px; }
+.tour-count { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.tour-dots { display: flex; gap: 6px; }
+.tour-dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--border); }
+.tour-dots i.on { width: 22px; background: var(--forest); }
+.tour-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.tour-actions .btn-ghost, .tour-actions .btn-mint { min-height: 44px; }
+.tour-skip { min-height: 44px; background: none; border: 0; color: var(--text-muted); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+kbd { font: inherit; font-size: 12px; font-weight: 600; background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; }
+@media (max-width: 560px) { .tour-flow { flex-direction: column; } .tour-flow .arrow { transform: rotate(90deg); } .tour-body h2 { font-size: 24px; line-height: 28px; } }

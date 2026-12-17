@@ -24,6 +24,7 @@
   <symbol id="i-peak" viewBox="0 0 29 29"><polygon points="0,29 10.6,0 18.4,0 29,29 22.2,29 14.5,7.4 6.8,29" fill="currentColor"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M6 10l6-6 6 6M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M6 10l6 6 6-6M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.6"/><path d="M12 17h.01"/></g></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></g></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
@@ -53,7 +54,7 @@
     </button>
     <nav id="home-nav" class="home-nav" aria-label="Main">
       <a href="#recent">Recent</a>
-      <a href="#help">How it works</a>
+      <button type="button" class="nav-btn" id="tour-open"><svg width="18" height="18" aria-hidden="true"><use href="#i-help"/></svg>Tutorial</button>
     </nav>
   </header>
 
@@ -103,15 +104,18 @@
 
         <div class="form-error" id="form-error" role="alert" hidden></div>
 
+        <fieldset class="save-as seg" id="save-as">
+          <legend>Save slides as</legend>
+          <div class="seg-group">
+            <label><input type="radio" name="save-as" value="pdf" checked><span>PDF</span></label>
+            <label><input type="radio" name="save-as" value="pptx"><span>PowerPoint</span></label>
+            <label><input type="radio" name="save-as" value="both"><span>Both</span></label>
+          </div>
+        </fieldset>
+
         <details class="more-options" id="more-options">
           <summary>More options</summary>
           <div class="more-body">
-            <fieldset class="save-as" id="save-as">
-              <legend>Save slides as</legend>
-              <label class="check"><input type="radio" name="save-as" value="pdf" checked> PDF</label>
-              <label class="check"><input type="radio" name="save-as" value="pptx"> PowerPoint</label>
-              <label class="check"><input type="radio" name="save-as" value="both"> Both</label>
-            </fieldset>
             <label class="check"><input type="checkbox" id="video-only"> Only save the video (skip slides)</label>
             <label class="check" id="login-check-wrap"><input type="checkbox" id="needs-login" aria-controls="login-box" aria-expanded="false"> This link needs my login</label>
             <div class="login-box" id="login-box" hidden>
@@ -165,27 +169,6 @@
       <p class="muted empty" id="recent-empty" hidden>Nothing here yet. Paste a link above to get started.</p>
     </section>
 
-    <section class="help card" id="help" aria-labelledby="help-title">
-      <h2 id="help-title">How it works</h2>
-      <ol class="steps3">
-        <li><strong>Paste</strong><span>the link to your recording, or drop the video file.</span></li>
-        <li><strong>We save the video</strong><span>as an MP4 that plays anywhere.</span></li>
-        <li><strong>You get the slides</strong><span>as a PDF or PowerPoint, and as images.</span></li>
-      </ol>
-      <details class="more-options find-link">
-        <summary>Where do I find the link?</summary>
-        <div class="more-body">
-          <p>If your webinar platform has a <strong>Download</strong> button, download the video and drop the file above. That's the easiest way.</p>
-          <p>Otherwise, copy the video's own link from your browser:</p>
-          <ol class="help-steps">
-            <li>Open the recording page and start playing the video.</li>
-            <li>Open the developer tools (Chrome or Edge: <code>⌥⌘I</code> on a Mac, <code>F12</code> on Windows; Safari: turn on Develop menu first), then the <strong>Network</strong> tab.</li>
-            <li>Type <code>m3u8</code> in the filter box (or <code>mpd</code>, or <code>mp4</code>). Right-click the first match → <strong>Copy</strong> → <strong>Copy URL</strong>, and paste it above.</li>
-          </ol>
-          <p class="muted">These links often stop working after a few minutes, so paste it straight away. Copy-protected (DRM) recordings can't be saved; download them from your platform instead.</p>
-        </div>
-      </details>
-    </section>
   </main>
 </div>
 
@@ -337,6 +320,23 @@
   <button type="button" class="toast-action" id="toast-action" hidden></button>
 </div>
 
+
+<div class="tour" id="tour" hidden>
+  <div class="tour-dim" id="tour-dim"></div>
+  <div class="tour-card" id="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+    <div class="tour-body" id="tour-body"></div>
+    <div class="tour-foot">
+      <span class="tour-count" id="tour-count"></span>
+      <span class="tour-dots" id="tour-dots" aria-hidden="true"></span>
+      <span class="tour-actions">
+        <button type="button" class="tour-skip" id="tour-skip">Skip tutorial</button>
+        <button type="button" class="btn-ghost" id="tour-back">Back</button>
+        <button type="button" class="btn-mint" id="tour-next">Next</button>
+      </span>
+    </div>
+  </div>
+</div>
 <script src="/static/app.js" defer></script>
+<script src="/static/tour.js" defer></script>
 </body>
 </html>

@@ -1,8 +1,8 @@
 ; Inno Setup script for the Windows installer (SlidePull-Setup.exe).
-;   iscc /DMyAppVersion=0.4.0 packaging\slidepull.iss
+;   iscc /DMyAppVersion=0.5.0 packaging\slidepull.iss
 ; Expects the PyInstaller onedir build in dist\SlidePull\.
 #ifndef MyAppVersion
-  #define MyAppVersion "0.4.0"
+  #define MyAppVersion "0.5.0"
 #endif
 
 [Setup]

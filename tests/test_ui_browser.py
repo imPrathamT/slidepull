@@ -128,8 +128,10 @@ def vp(request):
 
 
 @contextlib.contextmanager
-def ui(browser, live, ctx_opts):
+def ui(browser, live, ctx_opts, tour=False):
     ctx = browser.new_context(**ctx_opts)
+    if not tour:  # the first-open tutorial is tested on its own below
+        ctx.add_init_script("try { localStorage.setItem('slidepull.tourSeen', '1'); } catch (e) {}")
     origin = live.base
     ctx.route(lambda url: not url.startswith(origin) and not url.startswith("data:")
               and not url.startswith("blob:"), lambda route: route.abort())
@@ -699,4 +701,52 @@ def test_review_add_slide_via_ui(pw_browser, live, jobs, vp):
         assert added and abs(added[0]["start"] - t) <= 1.0, f"manual slide not at ~{t:.2f}: {added}"
         assert _poll(lambda: markers(page).count() == n + 1, timeout=10), "timeline markers not updated"
         _shot(page, f"review_after_add_{vp}")
+        _no_errors(errs)
+
+
+# ---------------------------------------------------------------- first-open tutorial
+def test_tutorial_first_open_and_replay(pw_browser, live, vp):
+    opts = VIEWPORTS[vp]
+    with ui(pw_browser, live, opts, tour=True) as (page, errs):
+        page.goto(live.base + "/", wait_until="load")
+        tour = page.locator("#tour")
+        tour.wait_for(state="visible")
+        assert "Welcome to SlidePull" in page.locator("#tour-title").inner_text()
+        page.locator("#tour-next").click()                      # -> step 1
+        assert page.locator("#tour-count").inner_text() == "Step 1 of 4"
+        assert "m3u8" in page.locator("#tour-body").inner_text()
+        page.locator("#tour-next").click()                      # -> step 2: spotlight on the paste box
+        assert "tour-spot" in (page.locator("#job-form").get_attribute("class") or "")
+        box = page.locator("#tour-card").bounding_box()
+        vw = page.viewport_size
+        assert box["y"] >= 0 and box["y"] + box["height"] <= vw["height"] + 1, box
+        page.locator("#tour-back").click()                      # back works and clears the spotlight
+        assert "tour-spot" not in (page.locator("#job-form").get_attribute("class") or "")
+        for _ in range(3):
+            page.locator("#tour-next").click()
+        assert page.locator("#tour-next").inner_text() == "Start using SlidePull"
+        page.locator("#tour-next").click()
+        tour.wait_for(state="hidden")
+        assert page.evaluate("localStorage.getItem('slidepull.tourSeen')") == "1"
+        page.reload(wait_until="load")                          # not shown again
+        page.wait_for_timeout(300)
+        assert not tour.is_visible()
+        if opts.get("is_mobile") or (opts.get("viewport") or {}).get("width", 1280) < 700:
+            toggle = page.locator("#nav-toggle")
+            if toggle.is_visible():
+                toggle.click()
+        page.locator("#tour-open").click()                      # replay from the top bar
+        tour.wait_for(state="visible")
+        page.keyboard.press("Escape")
+        tour.wait_for(state="hidden")
+        _no_errors(errs)
+
+
+def test_save_as_choice_is_on_the_main_box(pw_browser, live):
+    with ui(pw_browser, live, VIEWPORTS[list(VIEWPORTS)[0]]) as (page, errs):
+        page.goto(live.base + "/", wait_until="load")
+        seg = page.locator("#save-as")
+        assert seg.is_visible()                                 # not hidden under More options
+        page.locator("#save-as label", has_text="PowerPoint").click()
+        assert page.evaluate("document.querySelector('input[name=save-as]:checked').value") == "pptx"
         _no_errors(errs)

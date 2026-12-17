@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "slidepull"
-version = "0.4.0"
+version = "0.5.0"
 description = "Turn your own webinar recordings (HLS .m3u8) into an MP4 and pull out the slides as images + PDF."
 readme = "README.md"
 requires-python = ">=3.11"

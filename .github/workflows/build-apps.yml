@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  APP_VERSION: "0.4.0"
+  APP_VERSION: "0.5.0"
   PYTHONUNBUFFERED: "1"
 
 jobs:
@@ -88,6 +88,8 @@ jobs:
       # ------------------------------------------------------------------ macOS
       - name: Sign (ad hoc) and test the macOS app
         if: runner.os == 'macOS'
+        env:
+          SLIDEPULL_FFMPEG_DIR: ${{ github.workspace }}/packaging/bin   # for the test clip only; the app is checked without it
         run: |
           codesign --force --deep -s - dist/SlidePull.app
           codesign --verify --deep --verbose=2 dist/SlidePull.app
@@ -110,6 +112,8 @@ jobs:
       # ---------------------------------------------------------------- Windows
       - name: Test the Windows app
         if: runner.os == 'Windows'
+        env:
+          SLIDEPULL_FFMPEG_DIR: ${{ github.workspace }}/packaging/bin   # for the test clip only; the app is checked without it
         run: python packaging/smoke_test.py app dist/SlidePull/SlidePull.exe
 
       - name: Zip the Windows app
