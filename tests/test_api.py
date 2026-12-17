@@ -680,3 +680,13 @@ def test_cloud_mode_trusts_no_one_and_uses_the_env_key(tmp_path, monkeypatch):
     assert r.status_code in (200, 302, 303, 307)
     assert c.get("/api/jobs").status_code == 200                      # the cookie now carries the key
     assert not (tmp_path / "access_key").exists()                    # never written to disk
+
+
+def test_public_mode_needs_no_key(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from slidepull.api.app import create_app
+    monkeypatch.setenv("SLIDEPULL_CLOUD", "1")
+    monkeypatch.setenv("SLIDEPULL_PUBLIC", "1")
+    c = TestClient(create_app(data_dir=tmp_path))
+    assert c.get("/api/jobs").status_code == 200
+    assert c.get("/").status_code == 200

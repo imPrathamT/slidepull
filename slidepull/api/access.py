@@ -237,6 +237,8 @@ class AccessGuard:
     async def __call__(self, scope, receive, send):
         if scope["type"] not in ("http", "websocket"):
             return await self.app(scope, receive, send)
+        if os.environ.get("SLIDEPULL_PUBLIC") == "1":  # hosted for anyone with the link: no key
+            return await self.app(scope, receive, send)
         client = scope.get("client") or (None, None)
         if is_loopback(client[0]):
             scope.setdefault("state", {})["slidepull_trusted"] = "loopback"
