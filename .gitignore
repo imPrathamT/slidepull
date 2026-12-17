@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.venv/
+.setup.log
+data/
+slidepull-data/
+tests/.cache/
+# app builds
+build/
+dist/
+dmg/
+packaging/bin/

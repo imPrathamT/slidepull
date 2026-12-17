@@ -35,6 +35,7 @@ LOOPBACK_NAMES = {"localhost", "testclient"}
 #: Paths anyone may fetch (nothing secret): the 403 page's stylesheet and the app icons.
 PUBLIC_FILES = ("/static/styles.css", "/favicon.ico")
 PUBLIC_DIR = "/static/icons/"
+PUBLIC_DIRS = ("/static/icons/", "/static/fonts/")
 
 
 def is_public(path: str) -> bool:
@@ -49,9 +50,10 @@ def is_public(path: str) -> bool:
         return False
     if p in PUBLIC_FILES:
         return True
-    if p.startswith(PUBLIC_DIR):
-        name = p[len(PUBLIC_DIR):]
-        return bool(name) and "/" not in name and not name.startswith(".")
+    for d in PUBLIC_DIRS:
+        if p.startswith(d):
+            name = p[len(d):]
+            return bool(name) and "/" not in name and not name.startswith(".")
     return False
 
 

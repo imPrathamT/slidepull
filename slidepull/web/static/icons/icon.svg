@@ -1,22 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- Full-bleed square: iOS applies its own rounded mask. -->
-  <rect width="1024" height="1024" fill="#2563EB"/>
-  <!-- The recording: a video frame with a play mark, sitting low -->
-  <rect x="172" y="452" width="680" height="400" rx="56" fill="#1D4ED8"/>
-  <rect x="172" y="452" width="680" height="400" rx="56" fill="none" stroke="#93B4F8" stroke-width="20"/>
-  <path d="M452 692 L452 792 L540 742 Z" fill="#93B4F8"/>
-  <!-- The slide being pulled out of it, lifted and tilted -->
+  <!-- Nuvanta kit: forest ground, paper slide, fern + mint peak. Flat colours, no gradients or shadows. -->
+  <rect width="1024" height="1024" fill="#10261B"/>
+  <!-- the recording: a frame with a play mark, low in the icon -->
+  <rect x="172" y="560" width="680" height="300" rx="48" fill="none" stroke="#8FD18A" stroke-opacity="0.75" stroke-width="20"/>
+  <path d="M470 750 L470 822 L534 786 Z" fill="#8FD18A"/>
+  <!-- the slide being pulled out, lifted and tilted -->
   <g transform="rotate(-7 512 400)">
-    <rect x="236" y="168" width="552" height="372" rx="40" fill="#0B2A80" opacity="0.28" transform="translate(10 22)"/>
-    <rect x="236" y="168" width="552" height="372" rx="40" fill="#FFFFFF"/>
-    <rect x="292" y="222" width="250" height="34" rx="17" fill="#16181D"/>
-    <rect x="292" y="282" width="170" height="22" rx="11" fill="#C9CED4"/>
-    <!-- bar chart -->
-    <rect x="512" y="398" width="58" height="92" rx="12" fill="#93B4F8"/>
-    <rect x="590" y="346" width="58" height="144" rx="12" fill="#2563EB"/>
-    <rect x="668" y="292" width="58" height="198" rx="12" fill="#2563EB"/>
-    <rect x="292" y="350" width="170" height="20" rx="10" fill="#E2E5E9"/>
-    <rect x="292" y="392" width="140" height="20" rx="10" fill="#E2E5E9"/>
-    <rect x="292" y="434" width="160" height="20" rx="10" fill="#E2E5E9"/>
+    <rect x="226" y="150" width="572" height="400" rx="36" fill="#F4F7F1" stroke="#C9D6C5" stroke-width="8"/>
+    <!-- Nuvanta peak mark on the slide (polygon from the kit, viewBox 0 0 29 29) -->
+    <g transform="translate(300 222) scale(8.6)">
+      <polygon points="0,29 10.6,0 18.4,0 29,29 22.2,29 14.5,7.4 6.8,29" fill="#1F7A3A"/>
+    </g>
+    <rect x="590" y="250" width="150" height="26" rx="13" fill="#10261B"/>
+    <rect x="590" y="304" width="118" height="20" rx="10" fill="#C9D6C5"/>
+    <rect x="590" y="346" width="132" height="20" rx="10" fill="#C9D6C5"/>
+    <rect x="590" y="430" width="150" height="44" rx="12" fill="#8FD18A"/>
   </g>
 </svg>

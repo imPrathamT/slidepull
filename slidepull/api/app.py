@@ -385,8 +385,8 @@ def create_app(data_dir: str | os.PathLike | None = None, workers: int | None = 
             "start_url": start,
             "scope": "/",
             "display": "standalone",
-            "theme_color": "#FFFFFF",       # --surface
-            "background_color": "#F6F7F9",  # --bg
+            "theme_color": "#10261B",       # forest (the header band)
+            "background_color": "#F4F7F1",  # paper (the page)
             "icons": [
                 {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
                 {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png"},

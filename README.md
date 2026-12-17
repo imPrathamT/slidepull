@@ -236,7 +236,7 @@ change was only just above the threshold, or the picture was on screen only brie
 - builds with PyInstaller (`packaging/slidepull.spec`) and smoke-tests the built app headless;
 - on Mac, ad-hoc signs and makes the DMG; on Windows, makes the ZIP and the Inno Setup installer.
 
-It then publishes everything on the `v0.2.0` release, marked latest. To build by hand:
+It then publishes everything on the `v<version>` release (currently v0.3.0), marked latest. To build by hand:
 `pip install . pywebview pyinstaller static-ffmpeg && python packaging/fetch_ffmpeg.py &&
 pyinstaller packaging/slidepull.spec`. From source, `slidepull-app` starts the same window app
 (`pip install ".[app]"`).

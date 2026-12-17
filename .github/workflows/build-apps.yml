@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  APP_VERSION: "0.2.0"
+  APP_VERSION: "0.3.0"
   PYTHONUNBUFFERED: "1"
 
 jobs:

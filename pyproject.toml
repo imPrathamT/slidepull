@@ -4,11 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "slidepull"
-version = "0.2.0"
+version = "0.3.0"
 description = "Turn your own webinar recordings (HLS .m3u8) into an MP4 and pull out the slides as images + PDF."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Proprietary" }
+authors = [{ name = "Nuvanta" }]
 dependencies = [
   "fastapi>=0.110",
   "uvicorn>=0.27",
@@ -38,7 +39,7 @@ include-package-data = true
 include = ["slidepull*"]
 
 [tool.setuptools.package-data]
-slidepull = ["web/static/*", "web/static/icons/*"]
+slidepull = ["web/static/*", "web/static/icons/*", "web/static/fonts/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
