@@ -832,3 +832,11 @@ body.has-bottom-bar .toast { bottom: calc(96px + var(--safe-b)); }
 /* contrast: on amber only forest text; on sage no small fern text */
 .cur-card.flagged .cur-label, .cur-card.flagged .muted { color: var(--forest); }
 .steps3 li::before { color: var(--forest); }
+
+/* "Save slides as" (More options) */
+.save-as { border: 0; margin: 0 0 4px; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
+.save-as legend { float: left; margin-right: 8px; padding: 0; font-weight: 600; color: var(--text); min-height: 44px; display: flex; align-items: center; }
+.save-as .check input { accent-color: var(--primary); }
+@media (max-width: 639px) {
+  .save-as legend { float: none; width: 100%; min-height: 0; padding-top: 6px; }
+}

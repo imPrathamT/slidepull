@@ -1,4 +1,4 @@
-"""Save detected slides as full-resolution PNGs, a PDF and a JSON manifest."""
+"""Save detected slides as full-resolution PNGs, a PDF, a PowerPoint (.pptx) and a JSON manifest."""
 
 from __future__ import annotations
 
@@ -21,11 +21,94 @@ from .slides import Box, Slide, crop_filter
 _SLIDE_FILE_RE = re.compile(r"^slide_\d{3,}\.png$")
 
 
+FORMATS = ("pdf", "pptx")            # slide document formats a person can choose
+PPTX_WIDTH_EMU = 12192000             # 13.333 in: PowerPoint's own 16:9 width
+JPEG_OVER_BYTES = 4 * 1024 * 1024     # PNGs larger than this go into the .pptx as JPEG (q 92)
+
+
 @dataclass
 class ExportResult:
     images: list[Path]
     pdf: Path | None
     manifest: Path | None
+    pptx: Path | None = None
+
+
+def normalize_formats(value) -> list[str]:
+    """'pdf' | 'pptx' | 'both' | a list of those -> an ordered, de-duplicated list (PDF first).
+    Raises InvalidInputError for anything else."""
+    if value in (None, "", []):
+        return ["pdf"]
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, (list, tuple)):
+        raise InvalidInputError("'export_formats' must be \"pdf\", \"pptx\", \"both\" or a list like [\"pdf\", \"pptx\"].")
+    out: list[str] = []
+    for v in value:
+        if not isinstance(v, str):
+            raise InvalidInputError("'export_formats' must be \"pdf\", \"pptx\" or \"both\".")
+        v = v.strip().lower().lstrip(".")
+        v = {"ppt": "pptx", "powerpoint": "pptx"}.get(v, v)
+        if v == "both":
+            out += ["pdf", "pptx"]
+        elif v in FORMATS:
+            out.append(v)
+        else:
+            raise InvalidInputError(f"'{v}' isn't a slide format. Choose pdf, pptx or both.")
+    return [f for f in FORMATS if f in out]
+
+
+def _fmt_time(sec: float) -> str:
+    sec = int(round(max(0.0, sec)))
+    h, rem = divmod(sec, 3600)
+    m, s = divmod(rem, 60)
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m:02d}:{s:02d}"
+
+
+def write_pptx(images: list[Path], slides: list[Slide], out_path: Path, title: str = "",
+               source: str = "") -> Path:
+    """One full-bleed picture per slide; the page has the pictures' aspect ratio (16:9 for
+    16:9 video). Speaker notes: 'Slide N · mm:ss' and the recording's title."""
+    from pptx import Presentation
+    from pptx.util import Emu
+    from PIL import Image
+
+    prs = Presentation()
+    with Image.open(images[0]) as im:
+        w, h = im.size
+    width = PPTX_WIDTH_EMU
+    height = int(round(width * h / max(1, w)))
+    prs.slide_width, prs.slide_height = Emu(width), Emu(height)
+    blank = next((l for l in prs.slide_layouts if l.name.lower() == "blank"), prs.slide_layouts[6])
+    tmpdir = out_path.parent / ".pptx-tmp"
+    tmpdir.mkdir(exist_ok=True)
+    label = title or (Path(source).stem if source else "")
+    try:
+        for img, s in zip(images, slides):
+            pic = img
+            if img.stat().st_size > JPEG_OVER_BYTES:  # keep the deck a sane size
+                pic = tmpdir / (img.stem + ".jpg")
+                with Image.open(img) as im:
+                    im.convert("RGB").save(pic, "JPEG", quality=92, optimize=True)
+            sl = prs.slides.add_slide(blank)
+            for shape in list(sl.placeholders):
+                shape._element.getparent().remove(shape._element)
+            sl.shapes.add_picture(str(pic), 0, 0, width=prs.slide_width, height=prs.slide_height)
+            notes = f"Slide {s.index} · {_fmt_time(s.start)}"
+            if label:
+                notes += f"\n{label}"
+            sl.notes_slide.notes_text_frame.text = notes
+        cp = prs.core_properties
+        cp.title = title or label or "Slides"
+        cp.author = "SlidePull"
+        cp.last_modified_by = "SlidePull"
+        cp.comments = f"Slides from {source}" if source else ""
+        tmp = out_path.with_name(out_path.name + ".part")
+        prs.save(str(tmp))
+        os.replace(tmp, out_path)
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+    return out_path
 
 
 def slide_filename(index: int) -> str:
@@ -71,6 +154,7 @@ def export_slides(
     out_dir: str | os.PathLike,
     formats: Iterable[str] = ("png", "pdf", "json"),
     *,
+    title: str = "",
     crop: Box | None = None,
     source: str | None = None,
     video_duration: float | None = None,
@@ -86,7 +170,7 @@ def export_slides(
     video_path = str(video_path)
     out_dir = Path(out_dir)
     formats = {f.lower().lstrip(".") for f in formats}
-    bad = formats - {"png", "pdf", "json"}
+    bad = formats - {"png", "pdf", "pptx", "json"}
     if bad:
         raise InvalidInputError(f"Unknown export format(s): {', '.join(sorted(bad))}.")
     slides = [_as_slide(s) for s in slides]
@@ -96,7 +180,7 @@ def export_slides(
 
     # Remove stale output of a previous export (re-detect / edits).
     for p in out_dir.iterdir():
-        if _SLIDE_FILE_RE.match(p.name) or p.name in ("slides.pdf", "slides.json"):
+        if _SLIDE_FILE_RE.match(p.name) or p.name in ("slides.pdf", "slides.pptx", "slides.json"):
             if not (reuse and p in reuse.values()):
                 p.unlink()
 
@@ -132,6 +216,10 @@ def export_slides(
             fh.write(img2pdf.convert([str(p) for p in images], layout_fun=layout))
         os.replace(tmp, pdf_path)
 
+    pptx_path = None
+    if "pptx" in formats and images:
+        pptx_path = write_pptx(images, slides, out_dir / "slides.pptx", title=title, source=source or "")
+
     manifest_path = None
     if "json" in formats:
         manifest = build_manifest(slides, source or video_path, duration,
@@ -147,7 +235,7 @@ def export_slides(
         images = []
     if on_progress:
         on_progress(1.0)
-    return ExportResult(images=images, pdf=pdf_path, manifest=manifest_path)
+    return ExportResult(images=images, pdf=pdf_path, manifest=manifest_path, pptx=pptx_path)
 
 
 def build_manifest(slides: list[Slide], source: str, duration: float,
@@ -177,4 +265,5 @@ def build_manifest(slides: list[Slide], source: str, duration: float,
     return manifest
 
 
-__all__ = ["ExportResult", "export_slides", "build_manifest", "slide_filename", "grab_frame"]
+__all__ = ["ExportResult", "export_slides", "build_manifest", "slide_filename", "grab_frame",
+           "write_pptx", "normalize_formats", "FORMATS"]

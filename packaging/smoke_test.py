@@ -57,6 +57,44 @@ def make_clip(path: Path) -> None:
     subprocess.run(cmd, check=True)
 
 
+def _upload(port: int, path: Path, fields: dict) -> str:
+    boundary = "----slidepull-smoke"
+    parts = []
+    for k, v in fields.items():
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+    parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{path.name}"\r\n'
+                 "Content-Type: video/mp4\r\n\r\n".encode() + path.read_bytes() + b"\r\n")
+    parts.append(f"--{boundary}--\r\n".encode())
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/api/jobs", data=b"".join(parts), method="POST",
+                                 headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.loads(r.read())["id"]
+
+
+def check_job_pptx(port: int, td: Path) -> None:
+    """A real job through the running app: 3 slides, saved as a PowerPoint (and a PDF)."""
+    clip = td / "clip.mp4"
+    make_clip(clip)
+    jid = _upload(port, clip, {"export_formats": "both"})
+    t0 = time.time()
+    while time.time() - t0 < 180:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/jobs/{jid}", timeout=10) as r:
+            st = json.loads(r.read())
+        if st["status"] in ("done", "failed"):
+            break
+        time.sleep(1)
+    assert st["status"] == "done", st
+    assert st["result"]["slide_count"] == 3, st["result"]["slide_count"]
+    for fmt in ("pptx", "pdf"):
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}{st['result'][fmt + '_url']}", timeout=30) as r:
+            data = r.read()
+        assert data[:4] == (b"PK\x03\x04" if fmt == "pptx" else b"%PDF"), fmt
+        (td / f"out.{fmt}").write_bytes(data)
+    from pptx import Presentation
+    assert len(Presentation(str(td / "out.pptx")).slides) == 3
+    print("app: job done, 3 slides, PowerPoint + PDF downloaded")
+
+
 def check_source() -> None:
     port = free_port()
     with tempfile.TemporaryDirectory() as td:
@@ -73,12 +111,13 @@ def check_source() -> None:
         clip = td / "clip.mp4"
         make_clip(clip)
         out = subprocess.run([sys.executable, "-m", "slidepull", "slides", str(clip), "-o", str(td / "out"),
-                              "--json", "-q"], capture_output=True, text=True)
+                              "--json", "-q", "--format", "both"], capture_output=True, text=True)
         print(out.stdout[-400:], out.stderr[-800:])
         assert out.returncode == 0, out.returncode
         n = len(json.loads(out.stdout)["slides"])
         assert n == 3, f"expected 3 slides, got {n}"
-        print("slides: found", n)
+        assert (td / "out" / "slides.pptx").exists() and (td / "out" / "slides.pdf").exists()
+        print("slides: found", n, "(PDF + PowerPoint)")
 
 
 def check_app(exe: str) -> None:
@@ -99,6 +138,7 @@ def check_app(exe: str) -> None:
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as r:
                 assert b"SlidePull" in r.read()
             print("app: UI served")
+            check_job_pptx(port, Path(td))
         finally:
             app.terminate()
             try:

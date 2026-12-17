@@ -44,7 +44,7 @@ from pathlib import Path
 APP_NAME = "SlidePull"
 log = logging.getLogger("slidepull.desktop")
 
-SAVE_KINDS = {"pdf": "slides/slides.pdf", "zip": "slides.zip", "mp4": "video.mp4"}
+SAVE_KINDS = {"pdf": "slides/slides.pdf", "pptx": "slides/slides.pptx", "zip": "slides.zip", "mp4": "video.mp4"}
 
 
 # --------------------------------------------------------------------------- #
@@ -214,6 +214,12 @@ class DesktopApi:
         """Ask where to save a job's file (PDF / ZIP / MP4 / PNG) and copy it there."""
         rel = SAVE_KINDS.get(rel, rel)
         src = self._job_file(job_id, rel)
+        if src is None and rel in ("slides/slides.pdf", "slides/slides.pptx"):
+            job = self._store.get(job_id)
+            if job is not None and job.status == "done":  # not made yet: make it now
+                from .core.pipeline import ensure_export
+                ensure_export(job.dir, rel.rsplit(".", 1)[1], job.title)
+                src = self._job_file(job_id, rel)
         if src is None:
             return {"ok": False, "error": "That file isn't there any more."}
         name = re.sub(r'[\\/:*?"<>|]+', "_", filename or src.name).strip() or src.name

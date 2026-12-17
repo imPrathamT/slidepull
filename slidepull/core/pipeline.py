@@ -12,7 +12,7 @@ from typing import Callable
 
 from .convert import convert_to_mp4
 from .errors import InvalidInputError, NoSlidesFoundError
-from .export import export_slides, slide_filename
+from .export import export_slides, normalize_formats, slide_filename, write_pptx
 from .probe import (
     PlaylistInfo,
     probe_playlist,
@@ -91,6 +91,8 @@ def _result(out_dir: Path, manifest: dict, convert_info: dict | None, zip_path: 
     res["video"] = str(video)
     res["zip"] = str(zip_path) if zip_path else None
     res["pdf"] = str(pdf) if pdf.exists() else None
+    pptx = out_dir / "slides" / "slides.pptx"
+    res["pptx"] = str(pptx) if pptx.exists() else None
     res["slides_dir"] = str(out_dir / "slides")
     if convert_info:
         res.update(convert_info)
@@ -99,22 +101,25 @@ def _result(out_dir: Path, manifest: dict, convert_info: dict | None, zip_path: 
 
 
 def _detect_and_export(out_dir: Path, opts: SlideOptions, ev: _Events, source_label: str,
-                       require_slides: bool, base_info: dict | None = None) -> dict:
+                       require_slides: bool, base_info: dict | None = None,
+                       export_formats: list[str] | None = None, title: str = "") -> dict:
+    formats = normalize_formats(export_formats)
+    what = {("pdf",): "a PDF", ("pptx",): "a PowerPoint", ("pdf", "pptx"): "a PDF and a PowerPoint"}[tuple(formats)]
     video = out_dir / "video.mp4"
     ev.emit("detect", 0.0, "Looking for slides…", force=True)
     det = analyze_video(video, opts, lambda f: ev.emit("detect", f, "Looking for slides…"))
     if require_slides and not det.slides:
         raise NoSlidesFoundError()
     n = len(det.slides)
-    ev.emit("export", 0.0, f"Saving {n} slide{'s' if n != 1 else ''} as images and a PDF…", force=True)
+    ev.emit("export", 0.0, f"Saving {n} slide{'s' if n != 1 else ''} as images and {what}…", force=True)
     slides_dir = out_dir / "slides"
     tmp_dir = Path(tempfile.mkdtemp(prefix=".slides-", dir=out_dir))
     try:
         export_slides(
-            video, det.slides, tmp_dir, ("png", "pdf", "json"),
-            crop=opts.crop, source=source_label, video_duration=det.duration,
+            video, det.slides, tmp_dir, ("png", "json", *formats),
+            crop=opts.crop, source=source_label, video_duration=det.duration, title=title,
             extra={"options": opts.to_dict(), "motion_boxes": [list(map(lambda v: round(v, 4), b)) for b in det.motion_boxes],
-                   "full_frame_spans": det.full_frame_spans},
+                   "full_frame_spans": det.full_frame_spans, "export_formats": formats, "title": title},
             on_progress=lambda f: ev.emit("export", 0.85 * f),
         )
         # swap in atomically-ish so a re-detect never leaves a half-written folder
@@ -144,6 +149,8 @@ def run(
     *,
     require_slides: bool = False,
     source_label: str | None = None,
+    export_formats: list[str] | str | None = None,
+    title: str = "",
 ) -> dict:
     """Run the whole pipeline. Writes ``out_dir/video.mp4``, ``out_dir/slides/…``
     and ``out_dir/slides.zip``; returns the manifest plus ``video`` and ``zip`` paths."""
@@ -151,6 +158,7 @@ def run(
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     opts = _options(slide_options)
+    formats = normalize_formats(export_formats)
     require_slides = require_slides or opts.require_slides
     label = source_label or redact_url(source)
     weights = WEIGHTS if not skip_slides else {
@@ -202,13 +210,16 @@ def run(
         manifest = {"source": label, "video_duration": round(conv.duration, 2), "slides": []}
         res = _result(out_dir, manifest, convert_info, None)
         res["pdf"] = None
+        res["pptx"] = None
+        res["export_formats"] = formats
         return res
 
-    return _detect_and_export(out_dir, opts, ev, label, require_slides, convert_info)
+    return _detect_and_export(out_dir, opts, ev, label, require_slides, convert_info, formats, title)
 
 
 def redetect(out_dir: str | os.PathLike, slide_options: SlideOptions | dict | None = None,
-             on_event: EventFn | None = None, source_label: str | None = None) -> dict:
+             on_event: EventFn | None = None, source_label: str | None = None,
+             export_formats: list[str] | str | None = None, title: str | None = None) -> dict:
     """Re-run detect + export on an existing ``out_dir/video.mp4``."""
     out_dir = Path(out_dir)
     video = out_dir / "video.mp4"
@@ -217,21 +228,26 @@ def redetect(out_dir: str | os.PathLike, slide_options: SlideOptions | dict | No
     opts = _options(slide_options)
     label = source_label
     old_manifest = out_dir / "slides" / "slides.json"
-    if label is None and old_manifest.exists():
+    old = {}
+    if old_manifest.exists():
         try:
-            label = json.loads(old_manifest.read_text(encoding="utf-8")).get("source")
+            old = json.loads(old_manifest.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            label = None
+            old = {}
+    if label is None:
+        label = old.get("source")
+    formats = normalize_formats(export_formats if export_formats is not None else old.get("export_formats"))
+    title = title if title is not None else (old.get("title") or "")
     vi = probe_video(video)
     info = {"duration": round(vi.duration, 2), "width": vi.width, "height": vi.height,
             "has_audio": vi.has_audio, "size_bytes": video.stat().st_size}
     ev = _Events(on_event, {"probe": (0, 0), "convert": (0, 0), "detect": (0.0, 0.75), "export": (0.75, 1.0)})
-    return _detect_and_export(out_dir, opts, ev, label or str(video), opts.require_slides, info)
+    return _detect_and_export(out_dir, opts, ev, label or str(video), opts.require_slides, info, formats, title)
 
 
 def edit_slides(out_dir: str | os.PathLike, add: list[float] | None = None,
                 remove: list[int] | None = None, confirm: list[int] | None = None,
-                confirm_all: bool = False) -> dict:
+                confirm_all: bool = False, title: str | None = None) -> dict:
     """Apply manual edits and re-export. Order: confirm (clear the "check"
     flag of 1-based indices, or of every slide with ``confirm_all``), then
     remove indices, then add times. All indices refer to the current list."""
@@ -311,10 +327,14 @@ def edit_slides(out_dir: str | os.PathLike, add: list[float] | None = None,
         for k, s in enumerate(keep):
             s.end = keep[k + 1].start if k + 1 < len(keep) else duration
         extra = {k: v for k, v in manifest.items() if k not in ("source", "video_duration", "slides")}
-        export_slides(video, keep, slides_dir, ("png", "pdf", "json"), source=manifest.get("source"),
-                      video_duration=duration, extra=extra, reuse=reuse)
+        if title is not None:
+            extra["title"] = title
+        formats = normalize_formats(extra.get("export_formats"))
+        export_slides(video, keep, slides_dir, ("png", "json", *formats), source=manifest.get("source"),
+                      video_duration=duration, extra=extra, reuse=reuse, title=extra.get("title") or "")
         if not keep:
             (slides_dir / "slides.pdf").unlink(missing_ok=True)
+            (slides_dir / "slides.pptx").unlink(missing_ok=True)
     finally:
         shutil.rmtree(stash, ignore_errors=True)
     zip_path = make_zip(slides_dir, out_dir / "slides.zip")
@@ -324,4 +344,37 @@ def edit_slides(out_dir: str | os.PathLike, add: list[float] | None = None,
     return _result(out_dir, new_manifest, info, zip_path)
 
 
-__all__ = ["run", "redetect", "edit_slides", "make_zip", "fmt_time", "WEIGHTS"]
+def ensure_export(out_dir: str | os.PathLike, fmt: str, title: str | None = None) -> Path | None:
+    """Make ``slides/slides.<fmt>`` (pdf / pptx) from the saved slide pictures if it isn't there
+    (a job made before PowerPoint export, or a format that wasn't chosen) and add it to the ZIP.
+    Returns the path, or None when there are no slides."""
+    import img2pdf
+
+    fmt = normalize_formats(fmt)[0]
+    out_dir = Path(out_dir)
+    slides_dir = out_dir / "slides"
+    target = slides_dir / f"slides.{fmt}"
+    if target.exists():
+        return target
+    mpath = slides_dir / "slides.json"
+    if not mpath.exists():
+        return None
+    manifest = json.loads(mpath.read_text(encoding="utf-8"))
+    slides = [Slide.from_dict(d) for d in manifest.get("slides", [])]
+    images = [slides_dir / d["file"] for d in manifest.get("slides", []) if d.get("file")]
+    if not slides or len(images) != len(slides) or not all(p.exists() for p in images):
+        return None
+    if fmt == "pdf":
+        tmp = target.with_name(target.name + ".part")
+        layout = img2pdf.get_fixed_dpi_layout_fun((72, 72))
+        with open(tmp, "wb") as fh:
+            fh.write(img2pdf.convert([str(p) for p in images], layout_fun=layout))
+        os.replace(tmp, target)
+    else:
+        write_pptx(images, slides, target, title=title if title is not None else (manifest.get("title") or ""),
+                   source=manifest.get("source") or "")
+    make_zip(slides_dir, out_dir / "slides.zip")
+    return target
+
+
+__all__ = ["run", "redetect", "edit_slides", "ensure_export", "make_zip", "fmt_time", "WEIGHTS"]

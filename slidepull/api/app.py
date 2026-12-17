@@ -35,7 +35,9 @@ from ..core.probe import (
     is_url,
     relative_uris,
 )
+from ..core import pipeline
 from ..core.detect_source import check_dash_drm, classify_head, probe_media
+from ..core.export import normalize_formats
 from ..core.slides import SlideOptions
 from . import access
 from .jobs import ACTIVE, Job, JobStore, make_title
@@ -107,6 +109,14 @@ def parse_options_input(value) -> dict:
         raise BadRequest(e.message) from None
     except TypeError:
         raise BadRequest("'options' contains a value of the wrong type.") from None
+
+
+def parse_formats_input(value) -> list[str]:
+    """export_formats: "pdf" | "pptx" | "both" | ["pdf", "pptx"]; default ["pdf"]."""
+    try:
+        return normalize_formats(value)
+    except InvalidInputError as e:
+        raise BadRequest(e.message) from None
 
 
 def parse_bool(value, name: str) -> bool:
@@ -462,10 +472,11 @@ def create_app(data_dir: str | os.PathLike | None = None, workers: int | None = 
         headers = parse_headers_input(body.get("headers"))
         options = parse_options_input(body.get("options"))
         skip = parse_bool(body.get("skip_slides", False), "skip_slides")
+        formats = parse_formats_input(body.get("export_formats"))
         job_id, job_dir = store.new_job_dir()
         label = urllib.parse.urlunparse(urllib.parse.urlparse(url)._replace(query="", fragment=""))
         job = Job(job_id, job_dir, kind="url", source=url, source_label=label,
-                  title=make_title(label), options=options, skip_slides=skip)
+                  title=make_title(label), options=options, skip_slides=skip, export_formats=formats)
         job.headers = headers
         store.add(job)
         store.submit(job)
@@ -491,10 +502,18 @@ def create_app(data_dir: str | os.PathLike | None = None, workers: int | None = 
                 raise BadRequest("That file is empty. Choose the recording itself.")
             options = parse_options_input(fields.get("options"))
             skip = parse_bool(fields.get("skip_slides", False), "skip_slides")
+            raw_formats = fields.get("export_formats")
+            if raw_formats and raw_formats.strip().startswith("["):
+                try:
+                    raw_formats = json.loads(raw_formats)
+                except ValueError:
+                    raise BadRequest("'export_formats' must be pdf, pptx or both.") from None
+            formats = parse_formats_input(raw_formats)
             path: Path = finfo["path"]
             await run_in_threadpool(_check_upload, path, finfo["filename"], (fields.get("base_url") or "").strip())
             job = Job(job_id, job_dir, kind="upload", source=str(path), source_label=finfo["filename"],
-                      title=make_title(finfo["filename"]), options=options, skip_slides=skip)
+                      title=make_title(finfo["filename"]), options=options, skip_slides=skip,
+                      export_formats=formats)
             store.add(job)
             store.submit(job)
             return JSONResponse({"id": job_id, "status": "queued"}, status_code=202)
@@ -607,7 +626,14 @@ def create_app(data_dir: str | os.PathLike | None = None, workers: int | None = 
             target = (root / file_path).resolve()
         except (OSError, RuntimeError):
             raise not_found from None
-        if not target.is_relative_to(root) or not target.is_file():
+        if not target.is_relative_to(root):
+            raise not_found
+        if not target.is_file() and file_path in ("slides/slides.pdf", "slides/slides.pptx") and job.status == "done":
+            # a format that wasn't chosen (or a job from before PowerPoint export): make it now
+            made = await run_in_threadpool(pipeline.ensure_export, job.dir, file_path.rsplit(".", 1)[1], job.title)
+            if made is not None:
+                target = made.resolve()
+        if not target.is_file():
             raise not_found
         headers = {"Cache-Control": "no-cache"}
         if download:
@@ -634,6 +660,10 @@ def create_app(data_dir: str | os.PathLike | None = None, workers: int | None = 
         if len(title) > 120:
             raise BadRequest("That name is too long. Keep it under 120 characters.")
         job.update(save=False, title=title)
+        pptx = job.dir / "slides" / "slides.pptx"
+        if pptx.exists() and job.status == "done":  # the deck's title follows the new name
+            pptx.unlink(missing_ok=True)
+            await run_in_threadpool(pipeline.ensure_export, job.dir, "pptx", title)
         job.save()
         return job.public()
 
@@ -655,7 +685,8 @@ def create_app(data_dir: str | os.PathLike | None = None, workers: int | None = 
         if not (job.dir / "video.mp4").exists():
             raise BadRequest("There's no converted video for this job, so slides can't be re-detected.", 409)
         try:
-            store.submit_redetect(job, options)
+            formats = parse_formats_input(body["export_formats"]) if "export_formats" in body else None
+            store.submit_redetect(job, options, formats)
         except InvalidInputError as e:
             raise BadRequest(e.message) from None
         except TypeError:

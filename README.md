@@ -1,7 +1,7 @@
 # SlidePull
 
 Turn **your own** webinar recording into an MP4, then pull out just the slides as
-full-resolution images and a PDF. Any recording works: a stream link (HLS `.m3u8`, DASH `.mpd`), a
+full-resolution images and a PDF or a PowerPoint (.pptx). Any recording works: a stream link (HLS `.m3u8`, DASH `.mpd`), a
 direct video link, or a video file (MP4, MOV, WebM, MKV, AVI, FLV, WMV, MPEG-TS, 3GP, OGV…).
 
 1. **Save the video**: give SlidePull a link or a video file. It works out what it is from
@@ -98,7 +98,8 @@ slidepull serve                    # then open http://localhost:8000
 
 * **Home**: one box. Paste the link (or the whole chat message / email text it came in:
   SlidePull picks the link out) or drop / choose a video file, and press **Get the slides**.
-  **More options** holds "Only save the video" and "This link needs my login".
+  **More options** holds **Save slides as: PDF / PowerPoint / Both** (remembered on this
+  device), "Only save the video" and "This link needs my login".
   When it's done you see the result first: the number of slides, **Download PDF**, images (ZIP),
   video (MP4) and **Review slides**. While it works, progress shows four steps (check the
   recording → save the video → find the slides → make the PDF) with the recording's length, the
@@ -108,7 +109,8 @@ slidepull serve                    # then open http://localhost:8000
   the right (a swipeable strip on phones). Use **+ Add slide** at the current time and **Remove
   this slide** to edit. When SlidePull wasn't sure about a slide it asks "Not sure this is a new
   slide." with **Keep it** / **Remove it** (or **Keep all**). Click the title to rename the
-  recording. **Download PDF**, with images (ZIP), video (MP4) and delete under **More**.
+  recording. **Download PDF** (or **Download PowerPoint**, whichever you chose) is the main
+  button. The other format, images (ZIP), video (MP4) and delete are under **More**.
   **Advanced** has the sensitivity slider and **Run again**. A note under the timeline says
   which moving areas were ignored. Keyboard: ←/→ previous/next slide, space play/pause.
 * Works on phones (360 px and up) and desktops.
@@ -146,6 +148,7 @@ Slide options (for `slides` and `run`):
 | `--ignore x,y,w,h …` | – | regions to ignore, as fractions of the frame (repeatable) |
 | `--crop x,y,w,h` | – | only look at (and export) this part of the frame |
 | `--require-slides` | off | fail (exit 6) if no slide is found |
+| `--format pdf\|pptx\|both` | pdf | save the slides as a PDF, a PowerPoint (.pptx) or both |
 
 `run` also takes `-H` and `--video-only`. Add `--json` to print machine-readable results,
 `-q` to hide the progress bar.
@@ -236,7 +239,7 @@ change was only just above the threshold, or the picture was on screen only brie
 - builds with PyInstaller (`packaging/slidepull.spec`) and smoke-tests the built app headless;
 - on Mac, ad-hoc signs and makes the DMG; on Windows, makes the ZIP and the Inno Setup installer.
 
-It then publishes everything on the `v<version>` release (currently v0.3.0), marked latest. To build by hand:
+It then publishes everything on the `v<version>` release (currently v0.4.0), marked latest. To build by hand:
 `pip install . pywebview pyinstaller static-ffmpeg && python packaging/fetch_ffmpeg.py &&
 pyinstaller packaging/slidepull.spec`. From source, `slidepull-app` starts the same window app
 (`pip install ".[app]"`).

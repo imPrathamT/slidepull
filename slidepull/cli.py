@@ -127,6 +127,8 @@ def _add_slide_flags(p: argparse.ArgumentParser) -> None:
                    help="only look at this region (where the slides are)")
     g.add_argument("--require-slides", action="store_true",
                    help="fail with exit code 6 if no slides are found")
+    g.add_argument("--format", dest="export_format", choices=["pdf", "pptx", "both"], default="pdf",
+                   help="save the slides as a PDF, a PowerPoint (.pptx) or both (default pdf)")
 
 
 def _slide_options(args):
@@ -240,32 +242,38 @@ def cmd_slides(args) -> int:
     det = analyze_video(args.video, opts, progress.stage_fn("detect", "Looking for slides…"))
     out_dir = Path(args.output).expanduser()
     n = len(det.slides)
+    from .core.export import normalize_formats
+    formats = normalize_formats(args.export_format)
     exp = export_slides(
-        args.video, det.slides, out_dir, ("png", "pdf", "json"), crop=opts.crop,
-        video_duration=det.duration,
+        args.video, det.slides, out_dir, ("png", "json", *formats), crop=opts.crop,
+        video_duration=det.duration, title=Path(args.video).stem,
         extra={"options": opts.to_dict(), "motion_boxes": [list(b) for b in det.motion_boxes],
-               "full_frame_spans": det.full_frame_spans},
+               "full_frame_spans": det.full_frame_spans, "export_formats": formats,
+               "title": Path(args.video).stem},
         on_progress=progress.stage_fn("export", f"Saving {n} slides…"),
     )
     progress.done()
     if args.json:
         manifest = json.loads(exp.manifest.read_text()) if exp.manifest else {}
-        manifest.update({"pdf": str(exp.pdf) if exp.pdf else None, "slides_dir": str(out_dir)})
+        manifest.update({"pdf": str(exp.pdf) if exp.pdf else None,
+                         "pptx": str(exp.pptx) if exp.pptx else None, "slides_dir": str(out_dir)})
         print(json.dumps(manifest, indent=2))
     else:
-        _print_slides_summary(n, out_dir, exp.pdf, sum(s.needs_check for s in det.slides))
+        _print_slides_summary(n, out_dir, exp.pdf, sum(s.needs_check for s in det.slides), exp.pptx)
         if det.motion_boxes:
             print("  Ignored moving areas (speaker video / animated background): "
                   + ", ".join("x=%.2f y=%.2f w=%.2f h=%.2f" % tuple(b) for b in det.motion_boxes))
     return EXIT_OK
 
 
-def _print_slides_summary(n: int, out_dir: Path, pdf, to_check: int = 0) -> None:
+def _print_slides_summary(n: int, out_dir: Path, pdf, to_check: int = 0, pptx=None) -> None:
     print(f"Found {n} slide{'s' if n != 1 else ''}.")
     if n:
         print(f"  Images: {out_dir}/slide_001.png … slide_{n:03d}.png")
         if pdf:
             print(f"  PDF:    {pdf}")
+        if pptx:
+            print(f"  PowerPoint: {pptx}")
         if to_check:
             print(f"  {to_check} slide{'s' if to_check != 1 else ''} worth a quick check "
                   "(marked needs_check in slides.json).")
@@ -280,7 +288,8 @@ def cmd_run(args) -> int:
     opts = _slide_options(args)
     progress = Progress(not args.quiet)
     res = run(args.source, args.output, dict(args.headers), opts, progress,
-              skip_slides=args.video_only, require_slides=opts.require_slides)
+              skip_slides=args.video_only, require_slides=opts.require_slides,
+              export_formats=args.export_format)
     progress.done()
     if args.json:
         print(json.dumps(res, indent=2, default=str))
@@ -293,7 +302,7 @@ def cmd_run(args) -> int:
     if not args.video_only:
         slides = res.get("slides") or []
         _print_slides_summary(len(slides), Path(res["slides_dir"]), res.get("pdf"),
-                              sum(1 for s in slides if s.get("needs_check")))
+                              sum(1 for s in slides if s.get("needs_check")), res.get("pptx"))
         if res.get("zip"):
             print(f"  ZIP:    {res['zip']}")
     return EXIT_OK

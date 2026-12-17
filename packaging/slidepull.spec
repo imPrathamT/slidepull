@@ -38,9 +38,12 @@ if not binaries and os.environ.get("SLIDEPULL_REQUIRE_FFMPEG") == "1":
 hiddenimports = (
     collect_submodules("uvicorn")
     + collect_submodules("slidepull")
+    + collect_submodules("pptx")
     + ["fastapi", "starlette", "segno", "img2pdf", "m3u8", "python_multipart", "multipart",
-       "anyio._backends._asyncio", "h11", "PIL.Image"]
+       "anyio._backends._asyncio", "h11", "PIL.Image", "lxml", "lxml.etree", "lxml._elementpath",
+       "xlsxwriter"]
 )
+datas += collect_data_files("pptx")   # python-pptx's default template (default.pptx) and XML parts
 try:  # the native window (optional: without it the app opens the browser)
     hiddenimports += collect_submodules("webview")
     datas += collect_data_files("webview")
@@ -63,6 +66,9 @@ a = Analysis(  # noqa: F821
     hiddenimports=hiddenimports,
     excludes=excludes,
     noarchive=False,
+    # python-pptx finds its templates as pptx/oxml/../templates/*.xml: keep the package as real
+    # files on disk so that folder exists in the bundle.
+    module_collection_mode={"pptx": "py"},
 )
 pyz = PYZ(a.pure)  # noqa: F821
 exe = EXE(  # noqa: F821

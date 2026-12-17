@@ -60,7 +60,7 @@
   <main id="main-content" class="home-main">
     <section class="hero" aria-labelledby="hero-title">
       <h1 id="hero-title">Paste your recording. Get the deck.</h1>
-      <p class="lede">Paste the link to a recording (the whole message it came in is fine), or drop the video file. You get the video and every slide as a PDF.</p>
+      <p class="lede">Paste the link to a recording (the whole message it came in is fine), or drop the video file. You get the video and every slide as a PDF or a PowerPoint.</p>
 
       <form id="job-form" class="paste-box" novalidate>
         <div class="paste-mode" id="link-mode">
@@ -106,6 +106,12 @@
         <details class="more-options" id="more-options">
           <summary>More options</summary>
           <div class="more-body">
+            <fieldset class="save-as" id="save-as">
+              <legend>Save slides as</legend>
+              <label class="check"><input type="radio" name="save-as" value="pdf" checked> PDF</label>
+              <label class="check"><input type="radio" name="save-as" value="pptx"> PowerPoint</label>
+              <label class="check"><input type="radio" name="save-as" value="both"> Both</label>
+            </fieldset>
             <label class="check"><input type="checkbox" id="video-only"> Only save the video (skip slides)</label>
             <label class="check" id="login-check-wrap"><input type="checkbox" id="needs-login" aria-controls="login-box" aria-expanded="false"> This link needs my login</label>
             <div class="login-box" id="login-box" hidden>
@@ -164,7 +170,7 @@
       <ol class="steps3">
         <li><strong>Paste</strong><span>the link to your recording, or drop the video file.</span></li>
         <li><strong>We save the video</strong><span>as an MP4 that plays anywhere.</span></li>
-        <li><strong>You get the slides</strong><span>as a PDF and as images, ready to share.</span></li>
+        <li><strong>You get the slides</strong><span>as a PDF or PowerPoint, and as images.</span></li>
       </ol>
       <details class="more-options find-link">
         <summary>Where do I find the link?</summary>
@@ -212,7 +218,8 @@
         </button>
         <div class="menu" id="rv-more-menu" role="menu" hidden>
           <a role="menuitem" id="rv-more-pdf" href="#" download>Download PDF <span>one page per slide</span></a>
-          <a role="menuitem" id="rv-zip" href="#" download>Download images (ZIP) <span>every slide as a picture, plus the PDF</span></a>
+          <a role="menuitem" id="rv-more-pptx" href="#" download>Download PowerPoint <span>one slide per slide, with notes</span></a>
+          <a role="menuitem" id="rv-zip" href="#" download>Download images (ZIP) <span>every slide as a picture, plus your slide file</span></a>
           <a role="menuitem" id="rv-mp4" href="#" download>Download video (MP4)</a>
           <button type="button" role="menuitem" id="rv-show-files" hidden>Show the files</button>
           <button type="button" role="menuitem" id="rv-delete">Delete this recording</button>

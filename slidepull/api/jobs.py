@@ -122,6 +122,7 @@ class Job:
         self.skip_slides = bool(kw.get("skip_slides", False))
         self.revision = int(kw.get("revision", 0))
         self.media_duration = kw.get("media_duration")   # recording length, once probed
+        self.export_formats = list(kw.get("export_formats") or ["pdf"])  # "pdf" and/or "pptx"
         self.started_ts: float | None = None             # when the current run started
         self.stage_ts: float | None = None               # when the current stage started
         self.headers: dict[str, str] = {}           # memory only
@@ -145,6 +146,7 @@ class Job:
                 "options": self.options,
                 "revision": self.revision,
                 "media_duration": self.media_duration,
+                "export_formats": list(self.export_formats),
             })
             now = time.time()
             running = self.status in ACTIVE and self.started_ts is not None
@@ -341,11 +343,12 @@ class JobStore:
 
         def work():
             return pipeline.run(job.source, job.dir, dict(job.headers), opts, self._event_cb(job),
-                                skip_slides=job.skip_slides, source_label=job.source_label)
+                                skip_slides=job.skip_slides, source_label=job.source_label,
+                                export_formats=job.export_formats, title=job.title)
 
         self.executor.submit(self._finish, job, work, "Starting…")
 
-    def submit_redetect(self, job: Job, options: dict) -> None:
+    def submit_redetect(self, job: Job, options: dict, export_formats: list[str] | None = None) -> None:
         merged = dict(job.options)
         merged.update(options or {})
         opts = SlideOptions.from_dict(merged)  # raises InvalidInputError -> 400
@@ -353,13 +356,16 @@ class JobStore:
             if job.status in ACTIVE:
                 raise RuntimeError("busy")
             job.options = opts.to_dict()
+            if export_formats:
+                job.export_formats = list(export_formats)
             job.skip_slides = False
             job.update(status="queued", stage="detect", progress=0.0, stage_progress=0.0,
                        error=None, error_type=None,
                        message="Waiting to re-detect slides…")
 
         def work():
-            return pipeline.redetect(job.dir, opts, self._event_cb(job), source_label=job.source_label)
+            return pipeline.redetect(job.dir, opts, self._event_cb(job), source_label=job.source_label,
+                                     export_formats=job.export_formats, title=job.title)
 
         self.executor.submit(self._finish, job, work, "Re-detecting slides…")
 
@@ -367,7 +373,7 @@ class JobStore:
                     confirm_all: bool = False) -> dict:
         with job.lock:
             res = pipeline.edit_slides(job.dir, add=add, remove=remove, confirm=confirm,
-                                       confirm_all=confirm_all)
+                                       confirm_all=confirm_all, title=job.title)
             job.skip_slides = False
             result = build_result(job, res)
             n = len(result["slides"])
@@ -394,12 +400,15 @@ def build_result(job: Job, res: dict) -> dict:
             "image_url": f"{base}/slides/{s['file']}" if s.get("file") else None,
         }
         slides.append(item)
-    pdf = slides_dir / "slides.pdf"
     zip_path = job.dir / "slides.zip"
     return {
         "video_url": f"{base}/video.mp4",
         "zip_url": f"{base}/slides.zip" if zip_path.exists() and (slides or not job.skip_slides) else None,
-        "pdf_url": f"{base}/slides/slides.pdf" if pdf.exists() and slides else None,
+        # PDF and PowerPoint are always offered when there are slides: a format that wasn't
+        # made yet is made on first download (see the files route / pipeline.ensure_export).
+        "pdf_url": f"{base}/slides/slides.pdf" if slides else None,
+        "pptx_url": f"{base}/slides/slides.pptx" if slides else None,
+        "export_formats": list(getattr(job, "export_formats", None) or ["pdf"]),
         "manifest_url": f"{base}/slides/slides.json" if (slides_dir / "slides.json").exists() else None,
         "duration": res.get("duration", res.get("video_duration")),
         "width": res.get("width"),

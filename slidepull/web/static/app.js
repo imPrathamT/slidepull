@@ -351,6 +351,22 @@
     }
   });
   $("src").addEventListener("input", () => showPasteHint(null));
+  // ---- "Save slides as": PDF / PowerPoint / Both, remembered on this device
+  const FORMAT_KEY = "slidepull.format";
+  function chosenFormat() {
+    const v = (document.querySelector('input[name="save-as"]:checked') || {}).value;
+    return ["pdf", "pptx", "both"].includes(v) ? v : "pdf";
+  }
+  function chosenFormats() { const v = chosenFormat(); return v === "both" ? ["pdf", "pptx"] : [v]; }
+  (function restoreFormat() {
+    let saved = "pdf";
+    try { saved = localStorage.getItem(FORMAT_KEY) || "pdf"; } catch (e) { /* private mode */ }
+    const radio = document.querySelector(`input[name="save-as"][value="${saved}"]`);
+    if (radio) radio.checked = true;
+  })();
+  for (const r of document.querySelectorAll('input[name="save-as"]')) {
+    r.addEventListener("change", () => { try { localStorage.setItem(FORMAT_KEY, chosenFormat()); } catch (e) { /* ignore */ } });
+  }
   $("needs-login").addEventListener("change", () => {
     const on = $("needs-login").checked;
     $("login-box").hidden = !on;
@@ -372,7 +388,7 @@
     if (!/^https?:\/\//i.test(url)) { showFormError("That doesn't look like a link. Paste the whole link (it starts with https://), or choose a video file."); $("src").focus(); return; }
     setBusy(true);
     try {
-      const body = { url, skip_slides: skip };
+      const body = { url, skip_slides: skip, export_formats: chosenFormats() };
       const headers = $("needs-login").checked ? $("headers").value.trim() : "";
       if (headers) body.headers = headers;
       const res = await api("/api/jobs", { method: "POST", json: body });
@@ -386,6 +402,7 @@
     const fd = new FormData();
     fd.append("file", file, file.name);
     fd.append("skip_slides", skip ? "true" : "false");
+    fd.append("export_formats", JSON.stringify(chosenFormats()));
     const base = $("base-url").value.trim();
     if (base) fd.append("base_url", base);
     const xhr = new XMLHttpRequest();
@@ -437,12 +454,24 @@
   function jobLinks(job) {
     const r = job.result || {};
     const title = job.title || "recording";
-    return {
+    const formats = job.export_formats || r.export_formats || ["pdf"];
+    const primary = formats.length === 1 && formats[0] === "pptx" ? "pptx" : "pdf";
+    // The other format is made on first download (server side), so offer it even if it isn't there yet.
+    const base = r.pdf_url || r.pptx_url;
+    const pdfUrl = r.pdf_url || (base ? base.replace(/slides\.pptx(\?|$)/, "slides.pdf$1") : null);
+    const pptxUrl = r.pptx_url || (base ? base.replace(/slides\.pdf(\?|$)/, "slides.pptx$1") : null);
+    const links = {
       mp4: withDownload(r.video_url, safeName(title, ".mp4")),
-      pdf: r.pdf_url ? withDownload(bust(r.pdf_url, job.revision), safeName(title, "-slides.pdf")) : null,
+      pdf: pdfUrl ? withDownload(bust(pdfUrl, job.revision), safeName(title, "-slides.pdf")) : null,
+      pptx: pptxUrl ? withDownload(bust(pptxUrl, job.revision), safeName(title, "-slides.pptx")) : null,
       zip: r.zip_url ? withDownload(bust(r.zip_url, job.revision), safeName(title, "-slides.zip")) : null,
+      primary, both: formats.includes("pdf") && formats.includes("pptx"),
     };
+    links.main = links[primary];
+    links.other = links[primary === "pdf" ? "pptx" : "pdf"];
+    return links;
   }
+  const DOC_NAME = { pdf: "PDF", pptx: "PowerPoint" };
   function renderSummary(box, job, opts = {}) {
     const r = job.result || {};
     const n = (r.slides || []).length || r.slide_count || 0;
@@ -457,10 +486,14 @@
     if (n && look) lines.append(el("p", { class: "sum-look", text: `${plural(look, "slide")} ${look === 1 ? "needs" : "need"} a quick look` }));
     else if (!n && !job.skip_slides) lines.append(el("p", { class: "muted", text: "Open the recording to add slides by hand, or run it again with a higher sensitivity." }));
     const acts = el("div", { class: "sum-actions" });
-    // On Review the header (PC) / sticky bar (phone) has "Download PDF": show it only once.
+    // On Review the header (PC) / sticky bar (phone) has the main download: show it only once.
     const small = !opts.review;
-    if (links.pdf && n && opts.review) acts.append(el("a", { class: "btn-mint sum-primary", href: links.pdf, download: true }, icon("download", 18), "Download PDF"));
+    const mainName = DOC_NAME[links.primary], otherName = DOC_NAME[links.primary === "pdf" ? "pptx" : "pdf"];
+    if (links.main && n && opts.review) acts.append(el("a", { class: "btn-mint sum-primary", href: links.main, download: true }, icon("download", 18), `Download ${mainName}`));
+    if (links.other && n && opts.review && links.both) acts.append(el("a", { class: "btn-ghost", href: links.other, download: true, text: `Download ${otherName}` }));
     if (small) acts.append(el("span", { class: "muted sum-also", text: "Also download:" }));
+    if (small && links.other && n) acts.append(el("a", { class: "sum-link", href: links.other, download: true,
+      text: otherName, "aria-label": `Download ${otherName}` }));
     if (links.zip && n) acts.append(el("a", { class: small ? "sum-link" : "btn-ghost", href: links.zip, download: true,
       text: small ? "Images (ZIP)" : "Download images (ZIP)", "aria-label": "Download images (ZIP)" }));
     if (links.mp4) acts.append(el("a", { class: small ? "sum-link" : (n ? "btn-ghost" : "btn-mint sum-primary"), href: links.mp4,
@@ -793,14 +826,17 @@
     // downloads: PDF first, the rest in "More"
     const links = jobLinks(job);
     $("rv-mp4").href = links.mp4;
-    for (const [ids, url] of [[["rv-pdf", "bb-pdf", "rv-more-pdf"], n ? links.pdf : null], [["rv-zip"], n ? links.zip : null]]) {
+    for (const [ids, url] of [[["rv-pdf", "bb-pdf"], n ? links.main : null], [["rv-more-pdf"], n ? links.pdf : null],
+      [["rv-more-pptx"], n ? links.pptx : null], [["rv-zip"], n ? links.zip : null]]) {
       for (const id of ids) {
         const a = $(id);
         if (url) { a.href = url; a.removeAttribute("aria-disabled"); a.removeAttribute("tabindex"); }
         else { a.removeAttribute("href"); a.setAttribute("aria-disabled", "true"); a.setAttribute("tabindex", "-1"); }
       }
     }
-    $("bb-pdf").textContent = n ? `Download PDF (${plural(n, "slide")})` : "No slides yet";
+    const mainName = DOC_NAME[links.primary];
+    $("rv-pdf").textContent = `Download ${mainName}`;
+    $("bb-pdf").textContent = n ? `Download ${mainName} (${plural(n, "slide")})` : "No slides yet";
     renderSummary($("rv-summary"), job);
 
     // video
@@ -1152,7 +1188,9 @@
         document.title = `${job.title} · SlidePull Studio`;
         renderSummary($("rv-summary"), rv.job);
         const links = jobLinks(rv.job);
-        if (rv.slides.length && links.pdf) for (const id of ["rv-pdf", "bb-pdf", "rv-more-pdf"]) $(id).href = links.pdf;
+        if (rv.slides.length && links.main) for (const id of ["rv-pdf", "bb-pdf"]) $(id).href = links.main;
+        if (rv.slides.length && links.pdf) $("rv-more-pdf").href = links.pdf;
+        if (rv.slides.length && links.pptx) $("rv-more-pptx").href = links.pptx;
         if (rv.slides.length && links.zip) $("rv-zip").href = links.zip;
         $("rv-mp4").href = links.mp4;
         toast("Renamed.");

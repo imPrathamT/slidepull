@@ -642,6 +642,40 @@ def test_browser_has_no_app_only_items(pw_browser, live, jobs):
         _no_errors(errs)
 
 
+def test_save_as_choice_persists_and_sets_the_main_download(pw_browser, live, server):
+    """Addendum 9: More options -> Save slides as PowerPoint; remembered; the result offers PowerPoint first."""
+    before = {j["id"] for j in jobs_list(live.get("/api/jobs").json())}
+    with ui(pw_browser, live, VIEWPORTS["desktop"]) as (page, errs):
+        page.goto(live.base + "/", wait_until="load")
+        page.get_by_text("More options").click()
+        assert page.get_by_label("PDF", exact=True).is_checked(), "PDF is the default"
+        page.get_by_label("PowerPoint", exact=True).check()
+        page.reload(wait_until="load")
+        page.get_by_text("More options").click()
+        assert page.get_by_label("PowerPoint", exact=True).is_checked(), "the choice is remembered"
+        link_input(page).first.fill(server.url("/media/index.m3u8"))
+        get_slides_button(page).click()
+        new = _poll(lambda: [j["id"] for j in jobs_list(live.get("/api/jobs").json()) if j["id"] not in before],
+                    timeout=15)
+        assert new
+        st = live.wait(new[0])
+        assert st["export_formats"] == ["pptx"]
+        box = page.locator("#home-summary")
+        box.wait_for(state="visible", timeout=60000)
+        main = box.locator("a.sum-primary")
+        assert main.inner_text().strip() == "Download PowerPoint"
+        assert urlparse(main.get_attribute("href")).path.endswith("slides.pptx")
+        page.goto(f"{live.base}/jobs/{st['id']}", wait_until="load")
+        page.locator("#rv-title:not([disabled])").wait_for(timeout=10000)
+        assert page.locator("#rv-pdf").inner_text() == "Download PowerPoint"
+        page.locator("#rv-more-btn").click()
+        assert page.get_by_role("menuitem", name=re.compile(r"download pdf", re.I)).is_visible()
+        r = live.http.get(page.locator("#rv-pdf").get_attribute("href"))
+        assert r.status_code == 200 and r.content[:2] == b"PK"
+        page.evaluate("localStorage.removeItem('slidepull.format')")
+        _no_errors(errs)
+
+
 # keep last: mutates the per-viewport job
 def test_review_add_slide_via_ui(pw_browser, live, jobs, vp):
     st = jobs[vp]
