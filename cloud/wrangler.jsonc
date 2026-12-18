@@ -5,6 +5,8 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
+  "workers_dev": true,
+  "preview_urls": false, // no extra per-version links that could bypass Cloudflare Access
   "containers": [
     {
       "class_name": "SlidePull",
