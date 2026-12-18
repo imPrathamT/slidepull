@@ -11,6 +11,14 @@
     export: { active: "Making the PDF", done: "PDF ready" },
   };
   const TERMINAL = ["done", "failed"];
+  // The export step names the file(s) the person chose.
+  function exportLabels(job) {
+    const f = (job && (job.export_formats || (job.result || {}).export_formats)) || ["pdf"];
+    if (f.includes("pdf") && f.includes("pptx")) return { active: "Making the PDF and PowerPoint", done: "Files ready" };
+    if (f.includes("pptx")) return { active: "Making the PowerPoint", done: "PowerPoint ready" };
+    return LABELS.export;
+  }
+  function stageLabel(job, stage) { return stage === "export" ? exportLabels(job) : LABELS[stage]; }
   const NET_ERROR = "We couldn't reach SlidePull. Check that it's still running, then try again.";
 
   // ------------------------------------------------------------------ utils
@@ -177,9 +185,9 @@
     const status = job ? job.status : "queued";
     const curIdx = job && job.stage ? STAGES.indexOf(job.stage) : 0;
     STAGES.forEach((stage, i) => {
-      const lab = LABELS[stage];
+      const lab = stageLabel(job, stage);
       let active = lab.active, done = lab.done;
-      if (stage === "probe" && isFileJob(job)) [active, done] = lab.file;
+      if (stage === "probe" && isFileJob(job)) [active, done] = LABELS.probe.file;
       let cls = "pending", label = active, pct = null;
       if (skip && (stage === "detect" || stage === "export")) { cls = "skipped"; label = `${lab.active} (skipped)`; }
       else if (extra.uploading !== undefined) {
@@ -644,7 +652,7 @@
     const r = job.result || {};
     if (job.status === "failed") return [el("span", { class: "warn", text: "Failed: " }), (job.error || "").slice(0, 120)];
     if (job.status === "queued") return ["Waiting to start…"];
-    if (job.status === "running") return [`${LABELS[job.stage] ? LABELS[job.stage].active : "Working"} · ${Math.round((job.progress || 0) * 100)}%`];
+    if (job.status === "running") return [`${LABELS[job.stage] ? stageLabel(job, job.stage).active : "Working"} · ${Math.round((job.progress || 0) * 100)}%`];
     const bits = [];
     if (r.duration) bits.push(fmtTime(r.duration));
     if (job.skip_slides && !r.slide_count) bits.push("video only");
@@ -1283,7 +1291,7 @@
     const bar = el("div", { class: "bar", role: "progressbar", "aria-label": "Finding the slides again", "aria-valuemin": "0",
       "aria-valuemax": "100", "aria-valuenow": String(Math.round(pct * 100)) });
     const fill = el("i"); fill.style.width = `${Math.round(pct * 100)}%`; bar.append(fill);
-    box.append(el("span", { text: `${job.stage === "export" ? "Making the PDF" : "Finding the slides again"}… ${Math.round(pct * 100)}%` }), bar);
+    box.append(el("span", { text: `${job.stage === "export" ? exportLabels(job).active : "Finding the slides again"}… ${Math.round(pct * 100)}%` }), bar);
   }
 
   // ---- menus
