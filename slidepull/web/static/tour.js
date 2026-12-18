@@ -147,10 +147,11 @@
   fetch("/api/health").then((r) => r.json()).then((h) => {
     if (!h || !h.cloud) return;
     window.SlidePullCloud = true;
+    window.SlidePullUploadLimitMb = h.upload_limit_mb || 0;
     steps[4].html = steps[4].html.replace("Everything stays on this computer, under <strong>Recent</strong>.",
       "Your recordings are kept under <strong>Recent</strong> for a while; download what you need.");
     steps[1].html = steps[1].html.replace("save the video to your computer. You’ll drop that file in next.",
-      "save the video. You’ll drop that file in next (up to 95 MB here; paste a link for bigger ones).");
+      h.upload_limit_mb ? `save the video. You’ll drop that file in next (up to ${h.upload_limit_mb} MB here; paste a link for bigger ones).` : "save the video. You’ll drop that file in next.");
     if (!tour.hidden) render();
   }).catch(() => {});
 

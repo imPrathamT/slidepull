@@ -12,6 +12,7 @@ export class SlidePull extends Container {
       SLIDEPULL_CLOUD: "1",
       SLIDEPULL_PUBLIC: "1", // open to anyone with the link
       SLIDEPULL_NO_BROWSER: "1",
+      SLIDEPULL_UPLOAD_LIMIT_MB: "95", // Cloudflare caps request bodies at 100 MB
     };
   }
 }

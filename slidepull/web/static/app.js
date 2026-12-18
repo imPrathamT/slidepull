@@ -399,8 +399,9 @@
   });
 
   function startUpload(file, skip) {
-    if (window.SlidePullCloud && file.size > 95 * 1024 * 1024) {  // the hosted version's upload limit
-      showFormError("This file is over 95 MB, which is too big to upload to the online version. Paste the recording's link instead, or use the SlidePull app on your computer.");
+    const limitMb = window.SlidePullUploadLimitMb || 0;  // set on hosts with an upload cap
+    if (limitMb && file.size > limitMb * 1024 * 1024) {
+      showFormError(`This file is over ${limitMb} MB, which is too big to upload here. Paste the recording's link instead, or use the SlidePull app on your computer.`);
       return;
     }
     const fd = new FormData();
