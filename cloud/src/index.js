@@ -4,7 +4,7 @@ import { Container, getContainer } from "@cloudflare/containers";
 
 export class SlidePull extends Container {
   defaultPort = 8000;
-  sleepAfter = "2h"; // after 2 idle hours the container stops and its recordings are cleared
+  sleepAfter = "20m"; // after 20 idle minutes the container stops and its recordings are cleared
 
   constructor(ctx, env) {
     super(ctx, env);
